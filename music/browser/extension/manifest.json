@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Taskbar Live · YouTube music",
+  "description": "Recognize songs in the YouTube player for the local Taskbar Live visualizer.",
+  "version": "0.7.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA15uX47hwQxHDcv4jRl9AmgI7fm7xz80BEtybd6sL8W/P4B1zB5vWQdNnNo6ggvkeUOxfreR6bAqrNHj5iSsLhMMJg80Q7OCwazx7AB26dM6Xa4P31QgDzcN9zmV1aOVuYvFY6k6CafzXLl5R2askPZcQU+R9AUuvevRx3HSlbKPvqypGTKOtJtHrvP8a/6pMB1TNOBrbacTHnstrw4OL0ZYK3hlSXrDLtKf26Cfjm7t51SD2OkKLFpu30STDHMgXUKbLXNAMnlZhQBq77fXillV/11JJYLXhpZznRedC5HRpkw6SOkQVcteGnpOJ2uU+M0WIVBD/ICBvVRWzBRsUGQIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "player.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

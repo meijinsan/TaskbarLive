@@ -1,0 +1,7 @@
+{
+  "name": "local.taskbarlive.youtube",
+  "description": "Share current YouTube song playback with Taskbar Live",
+  "path": "TaskbarLive.YouTube.exe",
+  "type": "stdio",
+  "allowed_extensions": ["youtube@taskbarlive.local"]
+}

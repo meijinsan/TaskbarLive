@@ -1,0 +1,120 @@
+# Taskbar Live 1.0 player guide
+
+You start with Mira, a microphone and a street corner. Listen to music to grow your audience, then spend Fan Points to teach the group new parts, change its look or bring more performers onstage.
+
+## Your first show
+
+1. Play a song through your default Windows speakers or headphones. Right-click the headphones icon near the clock. Look for **Earning fans** in the menu.
+2. Open **Lineup**, click Mira and edit her stage name or try a haircut. Choose **Save lineup** to see the changes onstage.
+3. Open **Backstage → Stats**. For a first guitar, buy **Performance** level 1 for 500 FP. For a duet, save 1,000 FP for **Leadership** level 1.
+
+Hover over the front row to raise **Previous**, **Play/Pause** and **Next** signs. Click a sign to control the active player. With **Position → Center**, either side of the audience can raise the signs. The player determines which controls are available.
+
+Pause for a few seconds and the idols wave while fans clap or cheer at half strength. A song ending gets full applause. If the next song starts soon, the group stays onstage. After eight seconds of quiet, the performers start to leave.
+
+## When listening earns fans
+
+The stage reacts to the sound Windows mixes together. Fan progress also requires a matching song. A video can get the group dancing while **Fans paused** appears in the tray.
+
+| Source | What counts |
+| --- | --- |
+| Spotify, Apple Music or iTunes desktop app | A recognized Windows music session with audible playback, a current title and an artist. |
+| YouTube or YouTube Music | The [optional browser helper](../README.md#optional-youtube-helper) must match the active player. Recognized album tracks and official music videos can qualify. |
+| Other uploads in YouTube's Music category | With **YouTube helper → Include other Music uploads with a steady beat** enabled, a strong, steady beat must hold for ten seconds. Those ten seconds earn no fans. |
+| Other videos, unconfirmed playback, silence, a hidden stage or the silent demo | No fan credit. |
+
+If the counter stalls, check the tray message. For **Waiting for sound**, check the default output device. For **No track details** or **Music unconfirmed**, try one supported player at a time. Missing metadata can exclude a song, and a steady soundtrack on a video labeled Music can qualify by mistake. Turn off the steady-beat option for stricter matching.
+
+## Fans, points and rank
+
+**Each new fan gives you one Fan Point (FP).** Spending FP leaves your lifetime fans and rank intact. Your rank controls the crowd. You choose which stages and member slots to open by spending FP on Leadership.
+
+![Backstage showing the fan counter, FP balance and three stats on a new profile](taskbar-live-stats.png)
+
+| Rank | Lifetime fans | Eligible listening time as a soloist | Standard crowd at entry |
+| --- | ---: | ---: | ---: |
+| F | 0 | Start | 5 |
+| E | 1,000 | 4 min | 10 |
+| D | 10,000 | 20 min | 20 |
+| C | 50,000 | 1 hr | 32 |
+| B | 100,000 | 2 hr | 46 |
+| A | 500,000 | 5 hr | 60 |
+| S | 1,000,000 | 10 hr | 75 |
+
+These times count confirmed playback. The rate of fan growth varies by rank, and the crowd grows between milestones. Lightsticks appear at E, everyone has one by A, and at S they pulse and change color with the stage.
+
+With one through five performers onstage, you earn **100%, 90%, 80%, 70% or 60%** of solo progress, respectively. Only the time spent performing with that lineup uses that rate. Unlocking an empty slot has no effect.
+
+## Add members and choose stages
+
+Choose **Backstage → Stats → Leadership** and use **Buy Lv.** to purchase the next level. In **Lineup**, press **+** to bring in the next member, then **Save lineup**. Use **−** to take someone offstage. Their settings stay saved.
+
+| Leadership | Maximum idols | Price for this level | Total spent on Leadership | Main venue |
+| ---: | ---: | ---: | ---: | --- |
+| 0 | 1 | Free | 0 FP | Street Corner |
+| 1 | 2 | 1,000 FP | 1,000 FP | Coffee Shop |
+| 2 | 3 | 5,000 FP | 6,000 FP | Mall Stage |
+| 3 | 4 | 20,000 FP | 26,000 FP | Underground Live House |
+| 4 | 5 | 50,000 FP | 76,000 FP | Festival Stage |
+| 5 | 5 | 200,000 FP | 276,000 FP | Concert Hall |
+| 6 | 5 | 500,000 FP | 776,000 FP | Arena |
+
+Open **Backstage → Stages** and choose **Equip** to switch venues for free. The **Themes** tab includes Neon arcade at Leadership 2, Sunset pier at 4 and Observatory at 5.
+
+![Five performers in a staggered formation with arrows below their feet](taskbar-live-lineup.png)
+
+Use the arrows under the performers to swap neighbors. Choose **Line**, **Chevron** or **Staggered** to change formation. Click an idol to assign her part. **Sync on** keeps her on the group count. **Sync off** offsets her steps by a few beats.
+
+## Teach the group new parts
+
+Raise **Performance** in **Backstage → Stats**. Every member can use the unlocked parts and dances, including members who join later.
+
+| Level | Price for this level | New parts | New dances |
+| ---: | ---: | --- | --- |
+| 0 | Free | Microphone | Sway, Pop |
+| 1 | 500 FP | Electric guitar, tambourine, cowbell, lightstick | Twirl, Sweet |
+| 2 | 2,500 FP | Bass guitar, acoustic guitar, maracas | Rally, Waltz, Prism, Cascade |
+| 3 | 12,500 FP | Keytar, banjo, trumpet | Locking |
+| 4 | 30,000 FP | Drums, DJ decks, flute | House |
+| 5 | 50,000 FP | Keyboard, saxophone, trombone | Cheer |
+| 6 | 80,000 FP | Violin, harp, accordion | Rock |
+
+In **Lineup**, choose an idol and set **Instrument**. With **Microphone**, pick a **Dance** or leave it on **Auto** to follow tempo and energy. Instrumentalists use **Stance**. For two guitarists who keep time together with different footwork, try **Wide** and **Step** with Sync on.
+
+Only the original idol can use **Instrument → Auto**. She can switch among the microphone, electric guitar, bass, keytar and drums as you unlock them. Vocal and instrument detection are estimates from the combined sound. Dense arrangements or other apps can confuse them. Choose a specific part to keep it for the whole show.
+
+Try **Lightstick** and choose a color beside **Finish**. During an eight-beat solo, the leader sends her color through the crowd. Solos follow the choreography and can happen even when the recording has no solo.
+
+### Instrument models
+
+Open **Models** below the idol preview. Each part has a starter model and two upgrade paths. On each path the first design costs 500 FP and its upgrade costs 3,500 FP. You can buy both paths.
+
+**Unlock → Confirm** spends FP immediately for the whole group. Canceling the lineup edit keeps the purchase. To put a design on one idol, choose **Equip model → Done → Save lineup**. Each idol remembers her model for each part.
+
+## Dress the group
+
+![An idol wearing a personal outfit with controls for hair, colors, clothes and equipment](taskbar-live-wardrobe.png)
+
+Haircuts, skin tones and eye colors are available from the start. Open **Lookbook** and try **Use hair** even if the clothes are locked. **Style** levels 1, 2 and 3 cost 500, 5,000 and 35,000 FP respectively. They unlock more clothes, accessories and the Stardust, Rose parade and Aurora group costumes.
+
+Click a color to open **Color Studio**. Choose a shade or enter RGB values or a six-digit hex code. Set the **Outfit** color first because it resets individual dyes. Then tint each piece. **Apply color** returns to the editor. Finish with **Save lineup**.
+
+In **Saved outfits**, use **Save outfit** to fill one of four shared slots. Switch to another idol and choose **Wear**. With at least two saved looks, you can turn on **Cycle after exit** separately for each idol. A song change queues the next outfit. The group must finish leaving the stage before the switch happens.
+
+To dress everyone alike, choose **Backstage → Costumes → Equip for all**. This stops outfit cycling and keeps personal looks saved. Choose **Personal** in the member editor to bring one back.
+
+## Special stages
+
+Save the matching lineup size, then open **Backstage → Stages → Specials** and choose **Equip**. The app remembers your selection for each size. Choosing a regular venue clears the special for the current size only.
+
+| Idols | Show | What to try |
+| ---: | --- | --- |
+| 1 | Studio Session | Use the mixer keys for playback. The side monitor shows simulated fan chat. |
+| 2 | Velvet Jazz Bar | Swap the singer and pianist in Lineup. Hover over the tables for playback bubbles. |
+| 3 | Three Islands | Watch the trio wave as the platforms move between islands. |
+| 4 | Star Terrace | Look for the backup dancers on the side platforms. |
+| 5 | Budokan Orbit | Watch the stage rotate to the beat and the whole group come forward for the bow. |
+
+The studio and jazz bar use fixed roles during the performance. Your regular assignments stay saved.
+
+![All five special stages, from the solo studio to the rotating arena](taskbar-live-special-stages.png)

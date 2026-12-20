@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Taskbar Live · YouTube music",
+  "description": "Send the current YouTube song title and playback timing to Taskbar Live on this PC for fan progression.",
+  "version": "0.7.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "youtube@taskbarlive.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent", "websiteActivity"]
+      }
+    }
+  },
+  "permissions": ["nativeMessaging"],
+  "incognito": "not_allowed",
+  "background": {
+    "scripts": ["worker.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.youtube.com/*", "https://music.youtube.com/*"],
+      "js": ["player.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

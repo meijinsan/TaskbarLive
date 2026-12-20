@@ -1,0 +1,9 @@
+/build/
+/dist/
+/.vs/
+*.exe
+*.xpi
+*.pdb
+*.user
+*.suo
+Thumbs.db
