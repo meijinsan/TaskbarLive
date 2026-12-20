@@ -150,8 +150,8 @@ namespace Visualizer
                     Check(found, "missing " + browser + " host control");
                 }
                 helper.HideDropDown();
-                Check(helper.DropDownItems[helper.DropDownItems.Count - 1].Text.Contains("steady beat"),
-                    "missing BPM option");
+                foreach (ToolStripItem item in helper.DropDownItems)
+                    Check(!item.Text.Contains("steady beat"), "retired fan credit filter");
                 menu.Close();
 #if DEV_BUILD
                 Check(audience != null && audience.DropDownItems.Count == Progress.Ranks.Length + 1, "audience menu");

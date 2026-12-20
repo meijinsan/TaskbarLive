@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Taskbar Live · YouTube music",
-  "description": "Send the current YouTube song title and playback timing to Taskbar Live on this PC for fan progression.",
-  "version": "0.7.0",
+  "description": "Send the current YouTube song title and playback timing to Taskbar Live on this PC for playback labels.",
+  "version": "0.7.1",
   "browser_specific_settings": {
     "gecko": {
       "id": "youtube@taskbarlive.local",

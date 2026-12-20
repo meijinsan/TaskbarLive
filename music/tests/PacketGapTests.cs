@@ -11,6 +11,10 @@ namespace Visualizer
 
         public static void Run()
         {
+            var last = new AudioFrame { Active = true, RecentAudio = true, Beats = 9.5, Bpm = 126 };
+            var stale = AudioSource.Current(last, System.Diagnostics.Stopwatch.Frequency);
+            Check(AudioSource.Current(last, 0).Active && !stale.Active && !stale.RecentAudio &&
+                stale.Beats == last.Beats && stale.Bpm == last.Bpm, "stalled device kept producing activity");
             const int rate = 22050; // alternating 220 and 221 sample hops
             var gap = new PacketGap(rate);
             Check(gap.Idle && gap.AfterDrain(5000, false) == 0, "padded initial idle");

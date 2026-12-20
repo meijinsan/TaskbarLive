@@ -6,24 +6,28 @@ using Windows.Media;
 
 namespace Visualizer
 {
-    // A beat in the desktop mix cannot tell us which app or video produced it.
-    // Require evidence tied to the current play before advancing the fan clock.
+    // The same sustained audio that starts the show earns fans. The
+    // optional player and browser reports only describe what's playing.
     internal sealed class FanCredit
     {
-        private object lastPlay, rhythmTrack;
-        private long lastSample, rhythmStart, lastBeat;
-        private double tempo, lastVideoPosition;
-        public string Status { get; private set; }
+        private bool listening;
 
-        private static bool MusicPlayer(string source)
+        public bool Tick(Progress profile, long now, AudioFrame sound)
         {
-            const StringComparison match = StringComparison.OrdinalIgnoreCase;
-            return source.Equals("Spotify.exe", match) || source.Equals("Spotify", match) ||
-                source.Equals("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", match) ||
-                source.Equals("iTunes.exe", match) || source.Equals("iTunes", match) ||
-                source.Equals("AppleInc.iTunes_nzyj5cx40ttqa!iTunes", match) ||
-                source.Equals("AppleMusic.exe", match) ||
-                source.StartsWith("AppleInc.AppleMusicWin_nzyj5cx40ttqa!", match);
+            listening = sound.Active;
+            return profile.Tick(now, listening);
+        }
+
+        public string Status(MediaFrame player, YouTubeFrame video)
+        {
+            if (!listening) return "Fans paused · Waiting for sound";
+            if (player.Available && player.Playing && !player.Paused && !player.Ended && player.MetadataValid)
+            {
+                if (Matches(player, video))
+                    return video.Evidence == "song" ? "Earning fans · YouTube song" : "Earning fans · YouTube Music category";
+                if (player.PlaybackType == MediaPlaybackType.Music) return "Earning fans · Music player";
+            }
+            return "Earning fans · Audio active";
         }
 
         private static bool Browser(string source, string app)
@@ -78,7 +82,8 @@ namespace Visualizer
 
         private static bool Matches(MediaFrame player, YouTubeFrame video)
         {
-            if (!video.Active || !video.Valid() || player.Title != video.Title) return false;
+            if (!video.Active || !video.Valid() || player.Title != video.Title || String.IsNullOrEmpty(player.Source))
+                return false;
             if (!MatchesBrowser(player.Source, video.Browser)) return false;
 
             // Windows players can leave the position at the last seek. Compare
@@ -86,62 +91,6 @@ namespace Visualizer
             return player.Duration > 0 && Math.Abs(video.Duration - player.Duration) <= 2 &&
                 (Math.Abs(video.Position - player.Position) <= 4 ||
                  Math.Abs(video.Position - player.EstimatedPosition) <= 4);
-        }
-
-        private bool SteadyBeat(long now, object track, AudioFrame sound)
-        {
-            if (!(sound.BeatConfidence >= AudioAnalyzer.ReliableBeat && sound.Bpm > 0))
-            {
-                rhythmTrack = null;
-                return false;
-            }
-            if (track != rhythmTrack || now - lastBeat > 1000 || Math.Abs(tempo - sound.Bpm) > tempo * 0.04)
-            {
-                rhythmTrack = track;
-                rhythmStart = now;
-                tempo = sound.Bpm;
-            }
-            lastBeat = now;
-            return now - rhythmStart >= 10000;
-        }
-
-        public bool Tick(Progress profile, long now, MediaFrame player, AudioFrame sound,
-            YouTubeFrame video, bool includeRhythm)
-        {
-            bool playing = player.Available && player.Playing && !player.Paused && !player.Ended;
-            bool track = playing && player.MetadataValid && player.TrackKey != null;
-            bool native = track && player.PlaybackType == MediaPlaybackType.Music &&
-                !String.IsNullOrWhiteSpace(player.Artist) && MusicPlayer(player.Source);
-            bool matched = track && Matches(player, video);
-            bool song = matched && video.Evidence == "song";
-            bool checkBeat = matched && video.Evidence == "category" && includeRhythm && sound.Active;
-            if (!checkBeat) rhythmTrack = null;
-            bool beat = checkBeat && SteadyBeat(now, player.TrackKey, sound);
-            Status = !playing ? "Waiting for music" :
-                !track ? "Fans paused · No track details" :
-                !sound.Active ? "Fans paused · Waiting for sound" :
-                native ? "Earning fans · Music player" :
-                song ? "Earning fans · YouTube song" :
-                beat ? "Earning fans · Music category + beat" :
-                checkBeat ? "Fans paused · Checking for a steady beat" :
-                "Fans paused · Music unconfirmed";
-
-            if (!sound.Active || !(native || song || beat))
-            {
-                lastPlay = null;
-                return profile.Tick(now, false);
-            }
-
-            // The animation runs much faster than the media poll. Only credit
-            // intervals between distinct observations of the same playing track.
-            if (lastPlay == player.TrackKey && (lastSample == player.SampleNumber ||
-                (matched && video.Position == lastVideoPosition))) return false;
-            if (lastPlay != player.TrackKey || (matched && video.Position < lastVideoPosition))
-                profile.Tick(now, false);
-            lastPlay = player.TrackKey;
-            lastVideoPosition = video.Position;
-            lastSample = player.SampleNumber;
-            return profile.Tick(now, true);
         }
     }
 }

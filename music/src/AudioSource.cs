@@ -13,6 +13,7 @@ namespace Visualizer
         private readonly ManualResetEvent stop = new ManualResetEvent(false);
         private readonly Thread worker;
         private AudioFrame frame = new AudioFrame { Bpm = 120 };
+        private long sampledAt;
         private volatile string status = "Opening audio output";
         private int disposed, resetTempo;
 
@@ -23,7 +24,18 @@ namespace Visualizer
         }
 
         public string Status { get { return status; } }
-        public AudioFrame Read() { lock (gate) return frame; }
+        public AudioFrame Read()
+        {
+            lock (gate) return Current(frame, Stopwatch.GetTimestamp() - sampledAt);
+        }
+
+        // If the capture worker stalls inside a driver call, the last
+        // audible buffer must not keep the show or its fan clock running.
+        internal static AudioFrame Current(AudioFrame last, long ageTicks)
+        {
+            return ageTicks >= Stopwatch.Frequency
+                ? new AudioFrame { Beats = last.Beats, Bpm = last.Bpm } : last;
+        }
         public void ResetTempo() { Interlocked.Exchange(ref resetTempo, 1); }
 
         public void Dispose()
@@ -120,7 +132,11 @@ namespace Visualizer
                     }
                     int missing = gap.AfterDrain(clock.ElapsedMilliseconds, received);
                     if (missing > 0) mix.Process(IntPtr.Zero, missing, analyzer);
-                    lock (gate) frame = analyzer.Read();
+                    lock (gate)
+                    {
+                        frame = analyzer.Read();
+                        sampledAt = Stopwatch.GetTimestamp();
+                    }
                 }
             }
             finally

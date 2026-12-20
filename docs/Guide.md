@@ -1,4 +1,4 @@
-# Taskbar Live 1.0 player guide
+# Taskbar Live 1.0.1 player guide
 
 You start with Mira, a microphone and a street corner. Listen to music to grow your audience, then spend Fan Points to teach the group new parts, change its look or bring more performers onstage.
 
@@ -14,16 +14,11 @@ Pause for a few seconds and the idols wave while fans clap or cheer at half stre
 
 ## When listening earns fans
 
-The stage reacts to the sound Windows mixes together. Fan progress also requires a matching song. A video can get the group dancing while **Fans paused** appears in the tray.
+Play audio through your default Windows output with the stage visible. Once the app detects sustained sound, the tray and Backstage show **Earning fans**. Songs, ordinary videos, podcasts, games and other sustained audio all count, even when Windows has no player or track information. Simultaneous sources count once.
 
-| Source | What counts |
-| --- | --- |
-| Spotify, Apple Music or iTunes desktop app | A recognized Windows music session with audible playback, a current title and an artist. |
-| YouTube or YouTube Music | The [optional browser helper](../README.md#optional-youtube-helper) must match the active player. Recognized album tracks and official music videos can qualify. |
-| Other uploads in YouTube's Music category | With **YouTube helper → Include other Music uploads with a steady beat** enabled, a strong, steady beat must hold for ten seconds. Those ten seconds earn no fans. |
-| Other videos, unconfirmed playback, silence, a hidden stage or the silent demo | No fan credit. |
+**Audio active**, **Music player** and the [optional YouTube labels](../README.md#optional-youtube-helper) all earn fans at the same rate. No browser extension or steady beat is required.
 
-If the counter stalls, check the tray message. For **Waiting for sound**, check the default output device. For **No track details** or **Music unconfirmed**, try one supported player at a time. Missing metadata can exclude a song, and a steady soundtrack on a video labeled Music can qualify by mistake. Turn off the steady-beat option for stricter matching.
+Progress pauses during silence, while the stage is hidden and in the silent demo. If you pause one player while another keeps making sound, that sound still counts. For **Waiting for sound**, check that playback is going through the default output device.
 
 ## Fans, points and rank
 
@@ -41,7 +36,7 @@ If the counter stalls, check the tray message. For **Waiting for sound**, check 
 | A | 500,000 | 5 hr | 60 |
 | S | 1,000,000 | 10 hr | 75 |
 
-These times count confirmed playback. The rate of fan growth varies by rank, and the crowd grows between milestones. Lightsticks appear at E, everyone has one by A, and at S they pulse and change color with the stage.
+These times count active audio with the stage visible. The rate of fan growth varies by rank, and the crowd grows between milestones. Lightsticks appear at E, everyone has one by A, and at S they pulse and change color with the stage.
 
 With one through five performers onstage, you earn **100%, 90%, 80%, 70% or 60%** of solo progress, respectively. Only the time spent performing with that lineup uses that rate. Unlocking an empty slot has no effect.
 

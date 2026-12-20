@@ -90,7 +90,7 @@ namespace Visualizer
         private static void Wardrobe()
         {
             var settings = new Settings { Scale = 3, Display = "Synthetic", Alignment = 1, HideFullScreen = true,
-                IncludeRhythm = false, Performance = PerformanceMode.Drums,
+                Performance = PerformanceMode.Drums,
                 Star = new Idol { Name = "星 & Sky", Skin = 7, Hair = 5, Style = 3, Fabric = 1, Eye = 4,
                     Outfit = 2, Accessory = 3 } };
             var loaded = new Settings();
@@ -98,7 +98,7 @@ namespace Visualizer
             Check(String.Join("\n", settings.Lines()) == String.Join("\n", loaded.Lines()), "Settings round trip");
             loaded.Read(new[] { "1", "  ", "-1", "99", "missing", "8" });
             Check(loaded.Star.Style == 0 && loaded.Star.Outfit == 0 && loaded.Star.Hair == 0 &&
-                loaded.Star.Name.Length > 0 && loaded.Alignment == 2 && loaded.IncludeRhythm &&
+                loaded.Star.Name.Length > 0 && loaded.Alignment == 2 && loaded.Lines()[14] == "1" &&
                 loaded.Performance == PerformanceMode.Auto, "Corrupt settings");
             Console.WriteLine("PASS  Settings round trip, Unicode name and recovery");
         }

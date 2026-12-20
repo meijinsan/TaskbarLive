@@ -2,7 +2,7 @@
 
 A pixel concert above your Windows taskbar. Play music and a tiny idol steps onto a street corner to perform. Build a five-member band, pick their parts and take the show all the way to an arena.
 
-**[Download Taskbar Live 1.0 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.0/TaskbarLive.exe)** · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.0.0) · [Player guide](docs/Guide.md)
+**[Download Taskbar Live 1.0.1 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive.exe)** · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.0.1) · [Player guide](docs/Guide.md)
 
 ![A trio performs, waves through a pause and bows to full applause](docs/taskbar-live-lull.gif)
 
@@ -17,17 +17,17 @@ A pixel concert above your Windows taskbar. Play music and a tiny idol steps ont
 
 ![The crowd raises previous, pause and next signs over an illustrated Windows taskbar](docs/taskbar-live-signs.png)
 
-The performers react to the audio mix. Earning fans also requires a recognized music session with track information. Check the tray for **Earning fans** or the reason credit is paused. See [which songs count](docs/Guide.md#when-listening-earns-fans).
+**Fans now follow the audio.** Whenever Taskbar Live detects sustained sound on your default Windows output with the stage visible, you earn fans. YouTube, local files and players without track details all count. So do videos and other sustained desktop sounds. See [when listening earns fans](docs/Guide.md#when-listening-earns-fans).
 
 ## Optional YouTube helper
 
-The standalone app can animate to browser audio. For YouTube and YouTube Music to earn fans, add the helper for your browser. Its reports are matched against the current Windows media session. Missing metadata or a mismatch can keep a song from counting.
+You can earn fans on YouTube without installing anything else. The helper can add a label for recognized YouTube songs or uploads in the Music category. It has no effect on your rewards.
 
 If you built the regular edition from source, skip to **Connect your browser**. For the standalone download, set up these files once.
 
-1. Extract the [1.0 source files](https://github.com/meijinsan/TaskbarLive/archive/refs/tags/v1.0.0.zip). Copy the whole `music\browser` folder next to `TaskbarLive.exe`.
-2. Save [TaskbarLive.YouTube.exe](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.0/TaskbarLive.YouTube.exe) inside `browser\host`, next to the two JSON files.
-3. For Firefox, also save [TaskbarLive-Firefox.xpi](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.0/TaskbarLive-Firefox.xpi) directly inside `browser`.
+1. Extract the [1.0.1 source files](https://github.com/meijinsan/TaskbarLive/archive/refs/tags/v1.0.1.zip). Copy the whole `music\browser` folder next to `TaskbarLive.exe`.
+2. Save [TaskbarLive.YouTube.exe](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive.YouTube.exe) inside `browser\host`, next to the two JSON files.
+3. For Firefox, also save [TaskbarLive-Firefox.xpi](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-Firefox.xpi) directly inside `browser`.
 
 ### Connect your browser
 

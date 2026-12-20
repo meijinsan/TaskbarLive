@@ -8,7 +8,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle(Visualizer.Program.Title)]
 [assembly: AssemblyProduct(Visualizer.Program.Title)]
 [assembly: AssemblyDescription("A pixel concert above the Windows taskbar")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace Visualizer
 {
@@ -149,7 +149,7 @@ namespace Visualizer
         {
             var list = menu.Items;
             while (list.Count > 0) list[0].Dispose();
-            string version = typeof(Program).Assembly.GetName().Version.ToString(2);
+            string version = typeof(Program).Assembly.GetName().Version.ToString(3);
             Item(list, Program.Title + " v" + version + " · " + settings.Star.Name.Replace("&", "&&"),
                 mark: PixelMenu.Mark.Title).Enabled = false;
             string status = hidden ? "Stage hidden" : occluded ? "Hidden for full screen" :
@@ -179,11 +179,6 @@ namespace Visualizer
                 "Arrange the formation and customize each idol’s look, dance, instrument and stance.";
             var helper = Item(list, "YouTube helper", mark: PixelMenu.Mark.Play);
             YouTubeSetup.Populate(helper);
-            helper.DropDownItems.Add(new ToolStripSeparator());
-            Item(helper.DropDownItems, "Include other Music uploads with a steady beat", delegate {
-                settings.IncludeRhythm = !settings.IncludeRhythm;
-                Save();
-            }, settings.IncludeRhythm, PixelMenu.Mark.Toggle);
             Item(list, stage.Venue == SpecialStages.Studio ? "Enable soundboard controls" :
                 stage.Venue == SpecialStages.Jazz ? "Hover over tables for playback bubbles" :
                 "Hover over fans for playback signs", delegate {
@@ -317,16 +312,22 @@ namespace Visualizer
 
         private string FanStatus
         {
-            get { return hidden || occluded ? "Fans paused · Stage hidden" :
-                rehearsal != null ? "Fans paused · Demo" : credit.Status; }
+            get
+            {
+                if (hidden || occluded) return "Fans paused · Stage hidden";
+                if (rehearsal != null) return "Fans paused · Demo";
+                // Read optional labels only when the tray or Backstage needs them.
+                var player = media == null ? MediaFrame.Empty : media.Read();
+                var video = player.Playing && show.Sound.Active ? youtube.Read() : new YouTubeFrame();
+                return credit.Status(player, video);
+            }
         }
 
-        private void Credit(MediaFrame player, AudioFrame sound)
+        private void Credit(AudioFrame sound)
         {
             long now = clock.ElapsedMilliseconds;
             int rank = progress.Rank;
-            var video = player.Playing && sound.Active ? youtube.Read() : new YouTubeFrame();
-            bool earned = credit.Tick(progress, now, player, sound, video, settings.IncludeRhythm);
+            bool earned = credit.Tick(progress, now, sound);
             if (rank != progress.Rank) promotionUntil = now + 5000;
             stage.Promotion = now < promotionUntil ? "Rank " + Progress.Ranks[progress.Rank] : null;
             ApplyAudience();
@@ -388,7 +389,7 @@ namespace Visualizer
             }
             if (hidden || occluded)
             {
-                Credit(MediaFrame.Empty, new AudioFrame());
+                Credit(new AudioFrame());
                 if (overlay != null) overlay.Hide();
                 StopInput();
                 if (rehearsal != null) rehearsal.Stop();
@@ -410,7 +411,7 @@ namespace Visualizer
             show.Mode = settings.Performance;
             if (rehearsal != null)
             {
-                Credit(MediaFrame.Empty, new AudioFrame());
+                Credit(new AudioFrame());
                 rehearsal.Start();
                 show.Rehearse(rehearsal.Elapsed.TotalSeconds, now);
                 if (show.State == Act.Empty) rehearsal = null;
@@ -421,7 +422,7 @@ namespace Visualizer
                 AudioFrame output = audio.Read();
                 show.Update(now, output, player);
                 if (show.SongEnded) audio.ResetTempo();
-                Credit(player, output);
+                Credit(output);
             }
             if (show.ChangeOutfits && settings.Group.Outfits.Advance(settings.Group))
             {

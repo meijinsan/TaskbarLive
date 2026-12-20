@@ -24,14 +24,15 @@ namespace Visualizer
             Placement();
             JazzTables();
             StudioMixer();
-            var saved = new Settings { FanControls = false, IncludeRhythm = false, Performance = PerformanceMode.Drums };
+            var saved = new Settings { FanControls = false, Performance = PerformanceMode.Drums };
             saved.Group.Styles[0] = PlayingStyle.Wide;
             saved.Group.Styles[4] = PlayingStyle.Poise;
             string[] lines = saved.Lines();
             lines[13] = "1"; // An older profile with the retired stage controls enabled.
+            lines[14] = "0"; // Previous YouTube beat option, kept for older builds.
             var settings = new Settings();
             settings.Read(lines);
-            Check(!settings.FanControls && settings.Lines()[13] == "0" && !settings.IncludeRhythm &&
+            Check(!settings.FanControls && settings.Lines()[13] == "0" && settings.Lines()[14] == "0" &&
                 settings.Performance == PerformanceMode.Drums, "legacy flag shifted or overrode saved preferences");
             Check(settings.Group.Styles[0] == PlayingStyle.Wide && settings.Group.Styles[4] == PlayingStyle.Poise,
                 "offstage stance lost");

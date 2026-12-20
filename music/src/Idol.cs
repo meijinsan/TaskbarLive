@@ -189,7 +189,8 @@ namespace Visualizer
         public string Display = "";
         public bool HideFullScreen;
         public bool FanControls = true;
-        public bool IncludeRhythm = true;
+        // Preserve field 14 for profiles shared with 1.0.0. It no longer affects fan credit.
+        private bool legacyRhythm = true;
         public PerformanceMode Performance { get { return Group.Roles[0]; } set { Group.Roles[0] = value; } }
         public static readonly string FileName = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData), Program.ProfileName, "settings.txt");
@@ -211,7 +212,7 @@ namespace Visualizer
             HideFullScreen = Choice(fields, 11, 2) == 1;
             Display = fields.Length > 12 ? fields[12] : "";
             // Field 13 belonged to the retired stage mixer. Keep later fields in place.
-            IncludeRhythm = Choice(fields, 14, 2, 1) == 1;
+            legacyRhythm = Choice(fields, 14, 2, 1) == 1;
             Performance = (PerformanceMode)Choice(fields, 15, InstrumentModels.PartCount + 1);
             Group.Read(fields);
             FanControls = Choice(fields, Roster.EndOfSettings, 2, 1) == 1;
@@ -229,7 +230,7 @@ namespace Visualizer
             var lines = new List<string> { "1" };
             Star.Append(lines);
             lines.AddRange(new[] { Scale.ToString(), Alignment.ToString(),
-                HideFullScreen ? "1" : "0", Display, "0", IncludeRhythm ? "1" : "0",
+                HideFullScreen ? "1" : "0", Display, "0", legacyRhythm ? "1" : "0",
                 ((int)Performance).ToString() });
             Group.Append(lines);
             lines.Add(FanControls ? "1" : "0");

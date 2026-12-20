@@ -104,7 +104,7 @@ namespace Visualizer
                 bool opened = false;
                 var modelPart = PerformanceMode.Auto;
                 using (var room = new Backstage(profile, () => star, () => saves++,
-                    () => "Earning fans · Music category + beat", () => part, p => part = p, () => opened = true,
+                    () => "Earning fans · Audio active", () => part, p => part = p, () => opened = true,
                     openModels: selected => modelPart = selected))
                 {
                     room.Show();

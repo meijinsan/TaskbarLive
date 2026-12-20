@@ -22,29 +22,13 @@ namespace Visualizer
         public MediaPlaybackType? PlaybackType;
         public string Source, Title, Artist;
         public double Position, Duration, EstimatedPosition;
-        internal object SessionKey, TrackKey;
-        internal long SampleNumber;
+        internal object SessionKey;
 
         public static readonly MediaFrame Empty = new MediaFrame {
             Source = String.Empty, Title = String.Empty, Artist = String.Empty
         };
 
         public bool Can(Transport action) { return Command(action) != PlayerCommand.None; }
-
-        // Keep beat evidence local to one play even when the UI misses a
-        // short intervening track, a seek back or an autoplay transition.
-        internal void ObserveAfter(MediaFrame previous, bool continuous)
-        {
-            SampleNumber = previous.SampleNumber + 1;
-            TrackKey = null;
-            if (!Available || !MetadataValid || Ended || !(Playing || Paused) || SessionKey == null ||
-                String.IsNullOrWhiteSpace(Source) || String.IsNullOrWhiteSpace(Title)) return;
-            bool same = continuous && previous.TrackKey != null && previous.SessionKey == SessionKey &&
-                Source == previous.Source && Title == previous.Title && Artist == previous.Artist &&
-                PlaybackType == previous.PlaybackType && Math.Abs(Duration - previous.Duration) < 1 &&
-                Position >= previous.Position - 1;
-            TrackKey = same ? previous.TrackKey : new object();
-        }
 
         internal PlayerCommand Command(Transport action)
         {
@@ -133,8 +117,7 @@ namespace Visualizer
             lock (gate)
             {
                 var frame = latest;
-                // The previous song must not keep qualifying while a Windows
-                // query stalls. Keep its playback controls usable independently.
+                // Discard stale labels without disabling playback controls.
                 if (!frame.Available || clock.ElapsedMilliseconds >= metadataUntil) frame.MetadataValid = false;
                 return frame;
             }
@@ -188,7 +171,6 @@ namespace Visualizer
             lock (gate)
             {
                 if (stopping) return;
-                frame.ObserveAfter(latest, clock.ElapsedMilliseconds < metadataUntil);
                 latest = frame;
                 metadataUntil = sampledAt + TimeoutMs;
                 status = message;
@@ -253,7 +235,6 @@ namespace Visualizer
                     {
                         if (stopping) return;
                         previousAction = action.Value;
-                        if (error == "" && action != Transport.PlayPause) latest.TrackKey = null;
                         repeatAt = clock.ElapsedMilliseconds + (action.Value == Transport.PlayPause ? 200 : 550);
                         Finish(error);
                     }

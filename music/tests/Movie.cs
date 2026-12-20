@@ -129,7 +129,7 @@ namespace Visualizer
             var show = new Performance { Skill = 1 };
             var look = new Idol();
             var player = new MediaFrame { Available = true, Source = "Preview", SessionKey = new object(),
-                TrackKey = new object(), Duration = band.Length / (double)Rate };
+                Duration = band.Length / (double)Rate };
             player.SetTrack("Soundcheck", look.Name, null, Windows.Media.MediaPlaybackType.Music);
             var bounds = new Rectangle(0, 0, Width, Height);
             var pixels = new byte[Width * Height * 4];
@@ -158,7 +158,6 @@ namespace Visualizer
                     player.Playing = at >= start && at < end;
                     player.Ended = at >= end;
                     player.Position = player.EstimatedPosition = Math.Min(player.Duration, Math.Max(0, at - start) / (double)Rate);
-                    player.SampleNumber++;
                     show.Update(at / (double)Rate, analyzer.Read(), player);
                     graphics.FillRectangle(backdrop, bounds);
                     graphics.DrawImageUnscaled(stage.Draw(show, look), 0, 0);
@@ -244,7 +243,6 @@ namespace Visualizer
                     player.Playing = at < end;
                     player.Ended = !player.Playing;
                     player.Position = player.EstimatedPosition = Math.Min(player.Duration, at / (double)Rate);
-                    player.SampleNumber++;
                     show.Update(at / (double)Rate, analyzer.Read(), player);
                     int part = show.PlayingInstrument ? (int)show.Part - (int)PerformanceMode.Guitar : -1;
                     if (part >= 0) stage.Venue = part;
