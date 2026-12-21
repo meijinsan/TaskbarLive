@@ -9,14 +9,14 @@ using System.Runtime.InteropServices;
 
 namespace Visualizer
 {
-    // All shots run from one 128 BPM clock. The trailer lives outside the
-    // application and never instantiates a media session or reads a profile.
+    // Uses a scripted transport. No real media sessions or saved profiles.
     internal sealed partial class LiveTrailer : IDisposable
     {
         const int W = 1920, H = 1080, Fps = 60;
         const double Beat = 60.0 / 128;
         static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
         readonly bool minute;
+        readonly bool emily;
         readonly string Film;
         readonly Bitmap frame = new Bitmap(W, H, PixelFormat.Format32bppPArgb);
         readonly Bitmap outgoing = new Bitmap(W, H, PixelFormat.Format32bppPArgb);
@@ -39,11 +39,14 @@ namespace Visualizer
         Point cursor;
         double b, t, tick, hit;
 
-        LiveTrailer(bool extended)
+        LiveTrailer(string edition)
         {
-            minute = extended;
-            Film = Path.Combine(Dir, minute ? "TaskbarLive-Trailer-60s" : "TaskbarLive-Trailer");
+            emily = edition == "pixel";
+            minute = emily || edition == "60";
+            Film = Path.Combine(Dir, emily ? "TaskbarLive-1.0-Emily-Pixel" :
+                minute ? "TaskbarLive-Trailer-60s" : "TaskbarLive-Trailer");
             if (minute) PrepareTour();
+            if (emily) PrepareEmily();
             group.Styles[1] = PlayingStyle.Lunge;
             group.Styles[2] = PlayingStyle.Wide;
             group.Idols[1].InstrumentFinish = 1;
@@ -54,13 +57,14 @@ namespace Visualizer
             stage.Requests = signs;
             // A six-count lead-in places the island crossing on the third
             // count of the trio shot, with both landings visible.
-            for (int i = minute ? -169 : -225; i < 0; i++) Advance(i);
+            for (int i = emily ? 0 : minute ? -169 : -225; i < 0; i++) Advance(i);
         }
 
         // Supply a scripted player and beat envelope so pickups, pose changes
         // and camera cuts stay locked to the original score on every render.
         void Advance(int frameIndex)
         {
+            if (emily) { AdvanceEmily(frameIndex); return; }
             t = frameIndex / (double)Fps;
             b = t / Beat;
             tick = b - Math.Floor(b / 8) * 8;
@@ -113,6 +117,7 @@ namespace Visualizer
 
         void Render()
         {
+            if (emily) { EmilyFrame(); return; }
             int scene = (int)b / 8;
             bool wipe = scene >= 1 && scene <= (minute ? 6 : 4);
             if (lastScene != scene && wipe)
@@ -151,7 +156,8 @@ namespace Visualizer
         {
             bool proof = encoder == "--proof";
             int frames = (minute ? 60 : 30) * Fps;
-            var stills = minute ? TourStills : new[] { 2.4, 5.6, 9.8, 14.6, 17.8, 22.4, 24.6, 26.4, 30.1, 32.7, 34.9, 36.6, 38.6,
+            int cover = emily ? 3420 : 111;
+            var stills = emily ? EmilyStills : minute ? TourStills : new[] { 2.4, 5.6, 9.8, 14.6, 17.8, 22.4, 24.6, 26.4, 30.1, 32.7, 34.9, 36.6, 38.6,
                 41.2, 43.5, 46.4, 48.75, 50.4, 52.7, 55.2, 58.5, 61.7 };
             int columns = minute ? 5 : 3;
             using (var board = new Bitmap(480 * columns, 270 * ((stills.Length + columns - 1) / columns)))
@@ -162,12 +168,13 @@ namespace Visualizer
                 Process process = null;
                 if (!proof)
                 {
-                    if (minute) TrailerScore.WriteEncore(Film + ".wav");
-                    else TrailerScore.Write(Film + ".wav");
+                    if (minute && !emily) TrailerScore.WriteEncore(Film + ".wav");
+                    else if (!minute) TrailerScore.Write(Film + ".wav");
                     string args = "-hide_banner -v error -y -f rawvideo -pixel_format bgra -video_size 1920x1080 " +
                         "-framerate 60 -i pipe:0 -i \"" + Film + ".wav\" -c:v libx264 -preset veryfast -threads 8 " +
                         "-crf 16 -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 " +
-                        "-vf scale=out_color_matrix=bt709 -c:a aac -b:a 224k -movflags +faststart \"" + Film + ".mp4\"";
+                        "-vf scale=out_color_matrix=bt709 -c:a aac -b:a " + (emily ? "256k" : "224k") +
+                        " -movflags +faststart \"" + Film + ".mp4\"";
                     process = Process.Start(new ProcessStartInfo(encoder, args) {
                         CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true });
                 }
@@ -177,8 +184,8 @@ namespace Visualizer
                     for (int i = 0; i < frames; i++)
                     {
                         Advance(i);
-                        bool still = current < stills.Length && b >= stills[current];
-                        if (proof && !still && i != 111) continue;
+                        bool still = current < stills.Length && (emily ? t : b) >= stills[current];
+                        if (proof && !still && i != cover) continue;
                         Render();
                         if (still)
                         {
@@ -186,7 +193,7 @@ namespace Visualizer
                             if (proof) frame.Save(Path.Combine(Dir, "Shot" + current.ToString("00") + ".png"), ImageFormat.Png);
                             current++;
                         }
-                        if (i == 111) frame.Save(Film + "-Cover.png", ImageFormat.Png);
+                        if (i == cover) frame.Save(Film + "-Cover.png", ImageFormat.Png);
                         if (proof) continue;
                         var data = frame.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.ReadOnly, frame.PixelFormat);
                         try { Marshal.Copy(data.Scan0, bytes, 0, bytes.Length); }
@@ -194,7 +201,8 @@ namespace Visualizer
                         process.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
                         if (i % 225 == 0) Console.WriteLine("Shot {0}/{1}", i / 225 + 1, frames / 225);
                     }
-                    if (!skipped || show.State != Act.Break || (minute && booth.State != Act.Empty))
+                    if (emily) CheckEmily();
+                    else if (!skipped || show.State != Act.Break || (minute && booth.State != Act.Empty))
                         throw new InvalidOperationException("Check the sign and bow cues.");
                 }
                 finally
@@ -217,7 +225,7 @@ namespace Visualizer
         {
             try
             {
-                using (var film = new LiveTrailer(args.Length > 1 && args[1] == "60")) film.Produce(args[0]);
+                using (var film = new LiveTrailer(args.Length > 1 ? args[1] : "30")) film.Produce(args[0]);
             }
             catch (Exception error)
             {
@@ -228,6 +236,7 @@ namespace Visualizer
 
         public void Dispose()
         {
+            if (sleeve!=null) sleeve.Dispose();
             editor.Dispose();
             stage.Dispose();
             sky.Dispose();

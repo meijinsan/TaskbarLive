@@ -89,8 +89,8 @@ namespace Visualizer
                     Stage.Center - 58, Stage.Deck - 80, 116, 86, GraphicsUnit.Pixel);
             }
             g.Restore(state);
-            Type(g, "18 instruments", W / 2, 64, 124, Paper);
-            Type(g, "Five models each", W / 2, 201, 58, Mint, true, true);
+            Type(g, emily ? "Pick their instruments" : "18 instruments", W / 2, 64, 124, Paper);
+            Type(g, emily ? "Unlock new models for the whole band" : "Five models each", W / 2, 201, 58, Mint, true, true);
         }
     }
 }

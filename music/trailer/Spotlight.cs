@@ -129,7 +129,8 @@ namespace Visualizer
                 }
                 g.Restore(state);
                 double change = tick - 4 - .5 * i;
-                var look = minute ? Lookbook.Looks[change < 0 ? FirstSet[i] : SecondSet[i]] : Looks[i];
+                var look = emily ? Lookbook.Looks[change < 0 ? outfitsIn[i] : outfitsOut[i]] :
+                    minute ? Lookbook.Looks[change < 0 ? FirstSet[i] : SecondSet[i]] : Looks[i];
                 var singer = stage.IsolatedSinger(show, look);
                 g.DrawImage(singer, new Rectangle(x - 8 * 42, y - 8 * 75, 8 * 84, 8 * 80),
                     Stage.Center - 42, Stage.Deck - 75, 84, 80, GraphicsUnit.Pixel);
@@ -151,8 +152,8 @@ namespace Visualizer
                     Box(g, tint, pos+3, y+78, 31, 31);
                 }
             }
-            Type(g, "Make her yours.", 960, 58, 128, Paper);
-            Type(g, minute ? "Mix pieces from 24 looks. Pick your colors." :
+            Type(g, emily ? "Dress for the gig" : "Make her yours.", 960, 58, 128, Paper);
+            Type(g, emily ? "Mix 36 looks. Pick your colors." : minute ? "Mix pieces from 24 looks. Pick your colors." :
                 "Mix hairstyles, outfits and colors.", 960, 191, 53, Mint, true, true);
         }
 

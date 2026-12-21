@@ -4,9 +4,11 @@ A pixel concert above your Windows taskbar. Play music and a tiny idol steps ont
 
 **[Download Taskbar Live 1.0.1 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive.exe)** · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.0.1) · [Player guide](docs/Guide.md)
 
-![A trio performs, waves through a pause and bows to full applause](docs/taskbar-live-lull.gif)
+[![Download the 60-second Taskbar Live trailer in 1080p](docs/taskbar-live-trailer.png)](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-1.0-Emily-Pixel.mp4)
 
-*A simulated performance with a backdrop and captions for the preview. On your desktop, the stage and crowd have a transparent background. The app plays no sound of its own.*
+**60-second trailer** · [1080p MP4](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-1.0-Emily-Pixel.mp4) · [720p MP4](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-1.0-Emily-Pixel-720p.mp4) · [“Emily” by Ronan, chiptune arrangement (WAV)](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/Emily-Taskbar-Live-Pixel.wav)
+
+Play a track in your usual app and watch the show follow the beat. The trailer uses an illustrated desktop and a simulated player. On your PC, the stage and crowd have a transparent background. Taskbar Live plays no sound of its own.
 
 ## First show
 
@@ -18,6 +20,8 @@ A pixel concert above your Windows taskbar. Play music and a tiny idol steps ont
 ![The crowd raises previous, pause and next signs over an illustrated Windows taskbar](docs/taskbar-live-signs.png)
 
 **Fans now follow the audio.** Whenever Taskbar Live detects sustained sound on your default Windows output with the stage visible, you earn fans. YouTube, local files and players without track details all count. So do videos and other sustained desktop sounds. See [when listening earns fans](docs/Guide.md#when-listening-earns-fans).
+
+![A trio performs, waves through a pause and bows to full applause](docs/taskbar-live-lull.gif)
 
 ## Optional YouTube helper
 
@@ -62,3 +66,7 @@ The build creates the app, browser host and Firefox package. It leaves browser s
 Exit the running copy before rebuilding it or switching editions. Launching a second copy opens the existing tray menu.
 
 ![A solo concert over an illustrated taskbar](docs/taskbar-live-audience.png)
+
+## Render the trailer
+
+From the current `main` branch, run `.\music\Trailer.ps1 -Pixel` on Windows with Python 3, NumPy and FFmpeg on your path. Add `-Proof` for a storyboard. The full render writes both MP4s, the cover and a continuous music track to `dist`. The [score](music/trailer/soundtrack/emily_pixel.py) synthesizes every note and player cue locally.
