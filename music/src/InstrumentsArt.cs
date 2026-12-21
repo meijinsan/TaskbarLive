@@ -13,15 +13,16 @@ namespace Visualizer
             double slope = 0.31 - s.Bow * 0.25 + 0.08 * Round(4 * (1 - s.InstrumentMix));
             if (s.Dancing) slope += (angle - 48) * 0.005;
             slope = s.Joints.Slope(slope);
-            int x = hip + 2, y = waist + Round(s.Bow * 5);
+            int dir = KeyDirection;
+            int x = hip + 2 * dir, y = waist + Round(s.Bow * 5);
             int color = Mix(0xa24cff, 0xff50ca, s.Dancing ? s.Sound.Mid : 0.3);
             var paint = new InstrumentPaint(instrumentOwner, color);
             int model = instrumentOwner.Model(PerformanceMode.Keytar);
             color = paint.Tinted && s.Dancing ? Mix(paint.Body, White, 0.2 * s.Sound.Mid) : paint.Body;
-            int gripX = x - 19, gripY = y - Round(19 * slope);
-            Arm(shoulder - 4, top, shoulder - 10, top + 9, gripX, gripY + 2, cloth, skin);
-            Bar(shoulder - 3, top, x + 12, y, Ink, 1);
-            Bar(shoulder - 3, top, x + 12, y, paint.Trim(Aqua));
+            int gripX = x - 19 * dir, gripY = y - Round(19 * slope);
+            Arm(shoulder - 4 * dir, top, shoulder - 10 * dir, top + 9, gripX, gripY + 2, cloth, skin);
+            Bar(shoulder - 3 * dir, top, x + 12 * dir, y, Ink, 1);
+            Bar(shoulder - 3 * dir, top, x + 12 * dir, y, paint.Trim(Aqua));
 
             // Hold each key down, release it, then lift the wrist over the
             // next note. The lamp only comes on when the fingers land.
@@ -29,10 +30,10 @@ namespace Visualizer
             int lift = !s.Dancing || frame < 2 ? 0 : frame == 2 ? 2 : 4;
             note = s.Joints.Value(Joint.Fret, note);
             lift = s.Joints.Value(Joint.Stroke, lift);
-            if (model != 0) SynthCase(x, y, slope, paint, model, pose.Frame);
+            if (model != 0) SynthCase(x, y, dir * slope, paint, model, pose.Frame);
             for (int i = -29; i <= 17; i++)
             {
-                int u = x + i, v = y + Round(i * slope);
+                int u = x + dir * i, v = y + Round(i * slope);
                 if (i < -15)
                 {
                     int r = model == 4 ? 2 : model == 3 ? 4 : i < -26 ? 4 : 3;
@@ -52,22 +53,26 @@ namespace Visualizer
                 if (paint.Gilded && (i & 3) == 0) Dot(u, v - 5 + cut, White);
                 int k = i + 13;
                 if (k < 0 || k >= 27) continue;
-                bool lit = s.Dancing && lift == 0 && k / 3 == note;
+                bool lit = s.Dancing && !Waving && lift == 0 && k / 3 == note;
                 Box(u, v - 4, 1, 10, Ink);
-                if (k % 3 == 2) continue;
-                Box(u, v - 3, 1, 8, lit ? paint.Trim(Aqua) : White);
-                if (k % 3 == 1 && k / 3 % 7 != 2 && k / 3 != 6)
-                    Box(u, v - 3, 1, 4, Ink);
-                if (lit) Dot(u, v + 6, paint.Inlay(Gold));
+                KeyColumn(u, v - 3, 8, k, 9, lit ? paint.Trim(Aqua) : White);
+                if (lit && k % 3 != 2) Dot(u, v + 6, paint.Inlay(Gold));
             }
-            FinishDetail(x - 26, y - Round(26 * slope), paint);
-            Box(gripX - 2, gripY + 1, 4, 2, skin);
-            Box(gripX - 1, gripY - 3, 2, 2, skin);
-            int fingerX = x - 13 + note * 3, fingerY = y + Round((fingerX - x) * slope);
-            int elbowX = (shoulder + fingerX) / 2 + 8;
-            if (!PlayingArm(shoulder, top, elbowX, top + 7 - lift / 2, fingerX, fingerY - 3 - lift, cloth, skin)) return;
+            FinishDetail(x - 26 * dir, y - Round(26 * slope), paint);
+            int gripEdge = gripX - (dir > 0 ? 1 : 0);
+            Box(gripEdge - 1, gripY + 1, 4, 2, skin);
+            Box(gripEdge, gripY - 3, 2, 2, skin);
+            int offset = note * 3 - 13;
+            int fingerX = x + dir * offset, fingerY = y + Round(offset * slope);
+            int elbowX = (shoulder + fingerX) / 2 + 8 * dir;
+            if (Waving)
+            {
+                WaveArm(shoulder, top, elbowX, top + 7 - lift / 2, fingerX, fingerY - 3 - lift, cloth, skin, dir);
+                return;
+            }
+            Arm(shoulder + 4 * dir, top, elbowX, top + 7 - lift / 2, fingerX, fingerY - 3 - lift, cloth, skin);
             Box(fingerX, fingerY - 3 - lift, 1, 4, skin);
-            Box(fingerX + 2, fingerY - 4 - lift, 1, 3, skin);
+            Box(fingerX + 2 * dir, fingerY - 4 - lift, 1, 3, skin);
             if (s.Dancing && s.Motion > 0.8 && frame == 0) Spark(fingerX, fingerY + 7, 1, paint.Trim(Aqua));
         }
 

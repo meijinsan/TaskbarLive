@@ -28,6 +28,7 @@ namespace Visualizer
         // The editor supplies its own floor and light rig.
         internal Bitmap PortraitFrame(Performance show, Idol star)
         {
+            alignment = 2;
             Array.Clear(pixels, 0, pixels.Length);
             Performer(show, star, 0);
             return Finish();

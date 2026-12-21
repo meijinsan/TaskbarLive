@@ -7,6 +7,33 @@ namespace Visualizer
         private static readonly int[] BassKeys = { 2, 4, 1, 3, 2, 1, 4, 3 };
         private static readonly int[] MelodyKeys = { 9, 11, 12, 10, 8, 9, 11, 13, 12, 10, 9, 8, 10, 11, 12, 9 };
 
+        // Pitch rises to the musician's right. The left dock mirrors the entire
+        // stage after drawing, so reverse just this axis before that pass.
+        private int KeyDirection { get { return alignment == 0 ? 1 : -1; } }
+
+        // Each natural spans three pixels. Leave the white ends by the hands
+        // and anchor the groups of two and three sharps at the audience edge.
+        private void KeyColumn(int x, int y, int height, int column, int count, int color, int floor = H)
+        {
+            int key = column / 3, part = column % 3;
+            int visible = Math.Min(height, floor - y);
+            Box(x, y, 1, visible, part == 2 ? 0x9b98bc : color);
+            if (part != 0 && key + 1 < count && key % 7 != 2 && key % 7 != 6)
+                Box(x, y + height / 2, 1, visible - height / 2, Rim);
+        }
+
+        private void PianoRow(int y, int bass, int melody, int highlight)
+        {
+            for (int i = 0; i < 45; i++)
+            {
+                int key = i / 3;
+                bool chord = bass >= 0 && (key == bass || key == bass + 2);
+                int color = chord ? Gold : key == melody ? highlight : White;
+                int press = (chord || key == melody) ? 1 : 0;
+                KeyColumn(Center + KeyDirection * (i - 22), y + press, 5, i, 15, color, Deck + 1);
+            }
+        }
+
         private void StagePiano(Performance s, int x, int y, int cloth, int skin)
         {
             double rise = RigRise(s);
@@ -24,8 +51,7 @@ namespace Visualizer
                 int width = Math.Min(26, height * 6);
                 Box(Center - width, top, 2 * width + 1, height + 1, Ink);
                 Box(Center - width + 1, top + 1, 2 * width - 1, 1, paint.Body);
-                for (int i = -22; i <= 20 && height > 3; i += 3)
-                    Box(Center + i, top + 3, 2, Math.Min(5, height - 3), White);
+                if (height > 3) PianoRow(top + 3, -1, -1, White);
             }
             else if (height >= 9)
             {
@@ -67,39 +93,32 @@ namespace Visualizer
                 }
                 // Two octaves and a high C. The left hand sustains a dyad
                 // while the right plays a separate line and lifts for pickups.
-                for (int key = 0; key < 15; key++)
-                {
-                    int u = Center - 22 + key * 3;
-                    bool down = play && ((key == melody && pose.Frame < 2) ||
-                        ((key == bass || key == bass + 2) && (pose.Count % 2 == 0 || pose.Frame < 3)));
-                    Box(u, top + 3 + (down ? 1 : 0), 2, 5, down ? (key == melody ? Aqua : Gold) : White);
-                    if (key % 7 != 2 && key % 7 != 6 && key < 14)
-                        Box(u + 1, top + 3, 2, 3, Rim);
-                }
+                bool chord = play && (pose.Count % 2 == 0 || pose.Frame < 3);
+                PianoRow(top + 3, chord ? bass : -1, play && pose.Frame < 2 ? melody : -1, Aqua);
             }
             for (int side = -1; side <= 1; side += 2)
             {
-                bool left = side < 0;
+                bool bassHand = side == -KeyDirection;
                 if (rise < 0.60 || s.Bow > 0.12)
                 {
                     PlayingArm(x, y, x + side * 9, y + 6, x + side * 8, y + 13, cloth, skin, side);
                     continue;
                 }
-                int lift = !play ? 1 : left ? (pose.Frame == 3 && pose.Count % 2 == 1 ? 4 : 0) :
+                int lift = !play ? 1 : bassHand ? (pose.Frame == 3 && pose.Count % 2 == 1 ? 4 : 0) :
                     pose.Frame == 3 ? 5 : pose.Frame == 2 ? 2 : 0;
-                int wrist = Center - 21 + (left ? bass + 1 : melody) * 3;
+                int wrist = Center + KeyDirection * ((bassHand ? bass + 1 : melody) - 7) * 3;
                 int v = top + 1 - lift;
                 double reach = Performance.Ease((rise - 0.60) / 0.40);
                 wrist += Round((x + side * 8 - wrist) * (1 - reach));
                 v += Round((y + 13 - v) * (1 - reach));
-                s.Joints.Place(left ? Joint.LeftWrist : Joint.RightWrist, ref wrist, ref v);
+                s.Joints.Place(side < 0 ? Joint.LeftWrist : Joint.RightWrist, ref wrist, ref v);
                 if (!PlayingArm(x, y, x + side * (9 + Round(3 * reach)), y + 6 - Round(reach) - lift / 2,
                     wrist, v, cloth, skin, side)) continue;
                 if (reach < 0.6) continue;
-                int span = left ? 3 : 1;
+                int span = bassHand ? 3 : 1;
                 Bar(wrist, v, wrist - span, v + 3, skin);
                 Bar(wrist, v, wrist + span, v + 3, skin);
-                if (play && s.Motion > 0.8 && !left && pose.Frame == 0) Spark(wrist + 1, top + 7, 1, Ice);
+                if (play && s.Motion > 0.8 && !bassHand && pose.Frame == 0) Spark(wrist + KeyDirection, top + 7, 1, Ice);
             }
         }
 
@@ -137,11 +156,7 @@ namespace Visualizer
             {
                 RigBox(Center - 29, top + 11, 59, 10, Ink);
                 RigBox(Center - 28, top + 12, 57, 8, p.Body);
-                for (int i = -8; i <= 8; i++)
-                {
-                    RigBox(Center + i * 3, top + 13, 2, 5, i == frameIndex ? edge : White);
-                    if (i % 4 != 0) RigBox(Center + i * 3 + 1, top + 13, 2, 2, Ink);
-                }
+                PianoRow(top + 13, -1, 7 + frameIndex, edge);
                 RigBox(Center - 27, top + 19, 55, 1, accent);
             }
             for (int side = -1; side <= 1; side += 2)

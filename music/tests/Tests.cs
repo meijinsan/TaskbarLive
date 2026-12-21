@@ -45,6 +45,7 @@ namespace Visualizer
                 Console.WriteLine("PASS  Fan eligibility, YouTube helper signals, native messaging and setup checks");
                 ProgressTests.Run();
                 ModelTests.Run();
+                using (var stage = new Stage()) stage.CheckKeyboardArt();
                 SpecialStageTests.Run();
                 HeadphoneTests.Run();
                 IslandWaveTests.Run();

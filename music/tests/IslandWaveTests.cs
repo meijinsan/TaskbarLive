@@ -51,7 +51,7 @@ namespace Visualizer
                 islandSweep = 1;
                 CapturePerformer(actor, group.Idols[1], 0);
                 islandWave = 0;
-                int side = role == PerformanceMode.Vocals ? -1 : 1;
+                int side = role == PerformanceMode.Vocals || role == PerformanceMode.Keytar ? -1 : 1;
                 int changed = 0;
                 for (int y = 0; y < Above - 45; y++)
                 for (int x = 10; x < 36; x++)
