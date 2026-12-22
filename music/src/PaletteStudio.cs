@@ -24,7 +24,7 @@ namespace Visualizer
 
         private static string Hex(int rgb) { return "#" + rgb.ToString("X6"); }
 
-        private void Dye(string key, string label, int x, int y, int w, ColorPalette palette,
+        private StudioButton Dye(string key, string label, int x, int y, int w, ColorPalette palette,
             Func<int> read, Action<int> write, string inherit = null)
         {
             StudioButton button = null;
@@ -61,6 +61,7 @@ namespace Visualizer
                     Fill(g, Rgb(Spectrum.Rgb(i * 58, .67, 1)), w - 24 + i * 3, 9, 3, 12);
                 if (!button.Enabled) Fill(g, Color.FromArgb(172, Night), 0, 0, w, 30);
             };
+            return button;
         }
 
         private void BuildPicker()
@@ -145,7 +146,7 @@ namespace Visualizer
                 AddColor(shared, Idol.HairColors[member.Hair]);
                 if (member.Highlight >= 0) AddColor(shared, Idol.HairColors[member.Highlight]);
                 foreach (int tint in new[] { member.TopColor, member.BottomColor, member.HatColor,
-                    member.ShoeColor, member.AccessoryColor, member.InstrumentColor })
+                    member.ShoeColor, member.AccessoryColor, member.InstrumentColor, member.SecondLightColor })
                     if (tint >= 0) AddColor(shared, Idol.Fabrics[tint]);
                 AddColor(shared, Idol.Eyes[member.Eye]);
                 AddColor(shared, Idol.SkinColors[member.Skin]);

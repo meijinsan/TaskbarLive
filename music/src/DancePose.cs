@@ -8,20 +8,38 @@ namespace Visualizer
     {
         public readonly int Count, Frame;
         private readonly int index, nextIndex;
+        private readonly double pocketPhase;
         private readonly DanceRoutine routine, next;
         private readonly int run, relay;
         private readonly bool offsetSteps;
 
         private DancePose(int beat, int frame, DanceRoutine routine, DanceRoutine next, int run = 0,
-            bool offsetSteps = false, int phrase = -1, int following = -1, int relay = 0)
+            bool offsetSteps = false, int phrase = -1, int following = -1, int relay = 0, double phase = 0)
         {
             Count = beat & 15; // The instruments have a sixteen-beat part.
-            index = phrase < 0 ? beat & 31 : phrase * 8 + (beat & 7);
-            nextIndex = following < 0 ? (routine != next ? 0 : (index + 1) & 31) :
-                (beat & 7) == 7 ? following * 8 : index + 1;
             Frame = frame;
             this.routine = routine;
-            this.next = phrase < 0 || (beat & 7) == 7 ? next : routine;
+            bool lastBeat = (beat & 7) == 7;
+            if (routine == DanceRoutine.PocketStep)
+            {
+                // Two counts per beat, with a second drawing on each offbeat.
+                // Start the outgoing pickup only when the conductor commits.
+                bool exit = lastBeat && next != routine && phase >= .5;
+                int part = exit ? 2 : (int)(phase * 4);
+                index = Count * 4 + part;
+                this.next = exit ? next : routine;
+                nextIndex = exit ? Math.Max(0, following) * 8 : (index + 1) & 63;
+                pocketPhase = exit ? (phase - .5) * 2 : phase * 4 - part;
+            }
+            else
+            {
+                index = phrase < 0 ? beat & 31 : phrase * 8 + (beat & 7);
+                this.next = phrase < 0 || lastBeat ? next : routine;
+                nextIndex = this.next == DanceRoutine.PocketStep ? 0 :
+                    following < 0 ? (routine != next ? 0 : (index + 1) & 31) :
+                    lastBeat ? following * 8 : index + 1;
+                pocketPhase = (phase - .5) * 2;
+            }
             this.run = run;
             this.relay = relay;
             this.offsetSteps = offsetSteps;
@@ -34,7 +52,8 @@ namespace Visualizer
             double phase = beats - whole;
             // Hit on the beat, hold the silhouette, release, then wind up.
             return new DancePose((int)whole, phase < 0.25 ? 0 : phase < 0.57 ? 1 : phase < 0.80 ? 2 : 3,
-                routine, upcoming ?? routine, phrase: phrase, following: following, relay: relay);
+                routine, upcoming ?? routine, phrase: phrase, following: following, relay: relay,
+                phase: phase);
         }
 
         private Drawing Key { get { return run == 0 ? StepAt(routine, index) : Runs[run - 1][Count]; } }
@@ -49,9 +68,9 @@ namespace Visualizer
 
         internal enum Hand { Fist, Point, Palm, Peace, Blade, Stop }
         internal enum Mic { Sing, Hip, Open, High, Low, Spread, Shoulder, Line, Arc, Drop, Close,
-            Frame, Shelf, Fold, Peak }
+            Frame, Shelf, Fold, Peak, Pocket, Clasp }
         internal enum Look { Crowd, Front, Wink, Smile, Closed }
-        internal enum Move { Step, Crouch, Jump, Land, Turn }
+        internal enum Move { Step, Crouch, Jump, Land, Turn, Hop }
 
         public bool FacingFront { get { return Key.Eyes != Look.Crowd && (Frame < 3 || Next.Eyes != Look.Crowd); } }
         public bool Wink { get { return Key.Eyes == Look.Wink && Frame < 2; } }
@@ -65,6 +84,7 @@ namespace Visualizer
             // Hip and boots are relative to center stage. The elbow and hand
             // are relative to the chest. Positive lift raises a boot.
             public int Hip, Dip, Lean, Left, LeftLift, Right, RightLift;
+            public int LeftKnee, RightKnee, FrontLeg, LeftToe, RightToe;
             public int ElbowX, ElbowY, HandX, HandY;
             public Hand Fingers;
             public Look Eyes;
@@ -76,6 +96,8 @@ namespace Visualizer
                 Mic microphone = Mic.Sing, Move motion = Move.Step)
             {
                 Hip = hip; Dip = dip; Lean = lean;
+                LeftKnee = RightKnee = FrontLeg = 0;
+                LeftToe = -1; RightToe = 1;
                 Left = left; LeftLift = leftLift; Right = right; RightLift = rightLift;
                 ElbowX = elbowX; ElbowY = elbowY; HandX = handX; HandY = handY;
                 Fingers = fingers;
@@ -91,6 +113,7 @@ namespace Visualizer
         public Drawing Vocal()
         {
             if (run != 0) return FootworkDrawing();
+            if (PocketMotion) return PocketDrawing();
             Drawing a = Key;
             if (Frame == 0)
             {
@@ -205,6 +228,8 @@ namespace Visualizer
                 case Mic.Shelf:  return new MicArm( 6, 9, 15,  9,  5, 0);
                 case Mic.Fold:   return new MicArm(12, 3,  3,  3, -5, 0);
                 case Mic.Peak:   return new MicArm(12,-5, 12,-15,  1,-6);
+                case Mic.Pocket: return new MicArm(10, 5 - key.Lean, 6 - key.Lean, 12, 3,-5);
+                case Mic.Clasp:  return new MicArm( 8, 7, -2, 16, -4,-4);
                 default:
                     int reach = key.Eyes == Look.Crowd ? 0 : 2;
                     int elbow = key.Motion == Move.Jump ? 11 : 5 + reach + (Frame == 0 ? 2 : 0);
@@ -215,12 +240,13 @@ namespace Visualizer
         public MicArm Microphone()
         {
             MicArm a = Grip(Key);
-            if (Frame < 2 || Key.Microphone == Next.Microphone) return a;
+            if (!PocketMotion && (Frame < 2 || Key.Microphone == Next.Microphone)) return a;
             MicArm b = Grip(Next);
             double t = Frame == 2 ? 0.18 : 0.68;
             if (SquareHands) t = Frame == 2 ? .04 : .74;
             if (routine == DanceRoutine.Locking) t = Frame == 2 ? 0 : 0.85;
             if (routine == DanceRoutine.Waltz) t = Frame == 2 ? 0.36 : 0.78;
+            if (PocketMotion) t = PocketTiming;
             a.ElbowX = Between(a.ElbowX, b.ElbowX, t);
             a.ElbowY = Between(a.ElbowY, b.ElbowY, t);
             a.X = Between(a.X, b.X, t);
@@ -234,6 +260,11 @@ namespace Visualizer
         public int FollowThrough()
         {
             if (Key.Motion == Move.Turn) return Frame < 2 ? 8 : -8;
+            if (PocketStep)
+            {
+                int last = Steps[(int)routine][(index + 63) & 63].Hip;
+                return Between(last - Key.Hip, Key.Hip - Next.Hip, PocketTiming) / 2;
+            }
             if (routine == DanceRoutine.Rock)
             {
                 // Let the ponytails snap through a half-beat after the chin.

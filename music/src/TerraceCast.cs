@@ -77,7 +77,7 @@ namespace Visualizer
 
         internal MicArm OpenHand()
         {
-            if (SquareHands) return Microphone();
+            if (SquareHands || PocketMotion) return Microphone();
             MicArm a = Answer(Key, Count);
             if (Frame < 2) return a;
             MicArm b = Answer(Next, Count + 1);

@@ -78,7 +78,7 @@ namespace Visualizer
         public int Fringe, Highlight = -1, Traits, Dance;
         public static readonly string[] InstrumentFinishes = { "Classic", "Neon", "Gilded", "Sakura", "Midnight", "Arcade" };
         // A -1 follows the outfit or the item's original artist palette.
-        public int InstrumentFinish, InstrumentColor = -1, AccessoryColor = -1;
+        public int InstrumentFinish, InstrumentColor = -1, SecondLightColor = -1, AccessoryColor = -1;
         public bool LeftHanded;
         // One immutable digit per part keeps member copies independent and
         // lets Auto pick up each instrument's last equipped model.
@@ -129,7 +129,8 @@ namespace Visualizer
         {
             return String.Join(",", new[] { InstrumentFinish, InstrumentColor, AccessoryColor,
                 Hat, HatColor, Top, TopColor, Bottom, BottomColor, Shoes, ShoeColor, PersonalOutfit ? 1 : 0,
-                Fringe, Highlight, Traits, Dance }) + "," + models + (LeftHanded ? ",1" : ",0");
+                Fringe, Highlight, Traits, Dance }) + "," + models + (LeftHanded ? ",1" : ",0") +
+                (SecondLightColor < 0 ? "" : "," + SecondLightColor);
         }
 
         internal void ReadWardrobe(string line)
@@ -153,6 +154,7 @@ namespace Visualizer
             Dance = Settings.Choice(fields, 15, DanceStyles.Names.Length);
             string saved = fields.Length > 16 ? fields[16] : "";
             LeftHanded = Settings.Choice(fields, 17, 2) == 1;
+            SecondLightColor = Fabrics.Read(fields, 18, -1);
             for (int i = 0; i < InstrumentModels.PartCount; i++)
             {
                 int model = i < saved.Length ? saved[i] - '0' : 0;

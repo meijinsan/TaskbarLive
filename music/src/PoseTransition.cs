@@ -9,19 +9,20 @@ namespace Visualizer
     {
         Hip, Chest, Head, Drift, LeftFoot, RightFoot, Elbow, Hand, MicElbow,
         MicHand, MicTip, Slope, Fret, Stroke, LeftWrist, RightWrist, LeftStick,
-        RightStick, BowTip, Bridge, Count
+        RightStick, BowTip, Bridge, LeftKnee, RightKnee, Count
     }
 
     internal sealed class PoseTransition
     {
         private readonly double[] last = new double[2 * (int)Joint.Count];
         private readonly double[] from = new double[2 * (int)Joint.Count];
-        private bool drawn, dancing;
+        private bool drawn, dancing, pocket;
         private PerformanceMode part;
         private double started, previousTime, duration, amount;
 
         internal void Begin(Performance show)
         {
+            bool nextPocket = show.Dancing && !show.PlayingInstrument && show.Pose.PocketStep;
             if (!drawn || show.Part != part || show.StagePosition < 1 ||
                 show.Now < previousTime || show.Now - previousTime > 0.5)
                 duration = 0;
@@ -31,6 +32,15 @@ namespace Visualizer
                 started = show.Now;
                 duration = show.Dancing ? 0.40 : 0.50;
             }
+            else if (pocket != nextPocket)
+            {
+                // A solo or a live style edit can override the planned pickup,
+                // including midway through an offset singer's kick.
+                Array.Copy(last, from, last.Length);
+                started = show.Now;
+                duration = Math.Max(.14, Math.Min(.30, .45 * 60 / Math.Max(1, show.Sound.Bpm)));
+            }
+            pocket = nextPocket;
             dancing = show.Dancing;
             drawn = true;
             part = show.Part;

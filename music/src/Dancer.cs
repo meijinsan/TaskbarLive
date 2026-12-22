@@ -96,8 +96,11 @@ namespace Visualizer
             if (back && instrument) PlayPart(s, cx, cy, hipX, hipY, cloth, skin, playing.Angle, move);
             int highKnee = 0;
 
-            for (int side = 1; side >= -1; side -= 2)
+            // Draw the crossing boot last so the shin passes in front of the support leg.
+            int farLeg = live && !instrument && drawing.FrontLeg > 0 ? -1 : 1;
+            for (int leg = 0; leg < 2; leg++)
             {
+                int side = leg == 0 ? farLeg : -farLeg;
                 int lift = live ? (side < 0 ? drawing.LeftLift : drawing.RightLift) :
                     walk ? Round((stairs ? 6 : 5) * Math.Max(0, -side * swing)) : 0;
                 int footX = x + (live ? (side < 0 ? drawing.Left : drawing.Right) :
@@ -117,15 +120,30 @@ namespace Visualizer
                 int legX = hipX + side * facing * 3;
                 int bendToward = playing.Style == PlayingStyle.Wide || move.Braced ? side : direction;
                 if (solo && lift > 0) bendToward = footX < hipX ? -1 : 1;
-                int kneeX = (legX + footX) / 2 + bendToward * Math.Min(7, (bend + 1) / 2);
-                int kneeY = (hipY + footY) / 2;
+                bool pocket = live && !instrument && pose.PocketStep;
+                int flex = pocket ? (side < 0 ? drawing.LeftKnee : drawing.RightKnee) :
+                    bendToward * Math.Min(7, (bend + 1) / 2);
+                // A heel flick folds the shin behind a low knee. On the
+                // forward swing the knee rises ahead of the toe.
+                int rise = 0, pitch = 0;
+                if (pocket && lift > 0)
+                {
+                    double backFlick = Performance.Ease((side * (footX - hipX) - 5) / 9.0);
+                    rise = Round(lift * (.15 - .62 * backFlick));
+                    // Point down behind the knee and flex up on extension.
+                    double kick = Performance.Ease((-side * (footX - hipX) - 5) / 10.0);
+                    pitch = Round((backFlick - 2 * kick) * Performance.Ease((lift - 3) / 8.0));
+                }
+                joints.Place(side < 0 ? Joint.LeftKnee : Joint.RightKnee, ref flex, ref rise);
+                int kneeX = (legX + footX) / 2 + flex, kneeY = (hipY + footY) / 2 - rise;
                 int toe = crossing || (walk && !stairs && remaining > 3) ? direction : side * facing;
+                if (pocket) toe = side < 0 ? drawing.LeftToe : drawing.RightToe;
                 Bar(legX, hipY, kneeX, kneeY, Ink, 2);
                 Bar(kneeX, kneeY, footX, footY, Ink, 2);
                 Bar(legX, hipY, kneeX, kneeY, Mix(skin, Rose, 0.28), 1);
                 Bar(kneeX - 1, kneeY - 3, kneeX - 1, kneeY, skin);
                 if (hemStyle == 3) TrackLeg(legX, hipY, kneeX, kneeY, footX, footY, side * facing, skirt);
-                int toeY = footY + (solo && pose.HeelDig && Math.Abs(footX - x) >= 16 ? -2 : 0);
+                int toeY = footY + (solo && pose.HeelDig && Math.Abs(footX - x) >= 16 ? -2 : pitch);
                 Shoe(star, kneeX, kneeY, footX, footY, toe, toeY, skin, fabric);
                 if (FittedLegs(hemStyle))
                     TrouserLeg(hemStyle, legX, hipY, kneeX, kneeY, footX, footY, side * facing, skirt);
@@ -161,13 +179,16 @@ namespace Visualizer
                 handX -= Round((10 - 3 * wave) * reach);
                 handY -= Round(32 * reach);
             }
+            // The free hand travels over the skirt to meet the mic hand
+            // on the low, crossed-wrist finish.
+            bool clasp = live && !instrument && pose.PocketStep && !Waving && drawing.HandY > 12;
             if (!instrument)
             {
                 joints.Place(Joint.Elbow, ref ex, ref ey);
                 joints.Place(Joint.Hand, ref handX, ref handY);
                 if (Waving)
                     WaveArm(cx, cy, ex, ey, handX, handY, cloth, skin, -1);
-                else
+                else if (!clasp)
                 {
                     Arm(cx - 4 * facing, cy, ex, ey, handX, handY, cloth, skin);
                     if (live) Gesture(drawing, handX, handY, skin);
@@ -178,6 +199,7 @@ namespace Visualizer
             var motion = new HemMotion(pleats, highKnee, hop, drift);
             if (wornCostume == 0) Body(star, cx, cy, hipX, hipY, cloth, skirt, skin, light, motion);
             else Couture(cx, cy, hipX, hipY, cloth, skin, motion);
+            if (clasp) Arm(cx - 4, cy, ex, ey, handX, handY, cloth, skin);
             if (instrument && !back)
             {
                 // The conductor sweeps the light over her forehead. Keep

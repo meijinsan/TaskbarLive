@@ -66,6 +66,117 @@ namespace Visualizer
                 recovered.FanPoints == p.FanPoints, "invalid special selection ignored backup");
         }
 
+        private static void PodcastChoices(Progress p, string path)
+        {
+            const UpgradeKind kind = UpgradeKind.Stage;
+            const int pod = SpecialStages.Podcast;
+            long points = p.FanPoints;
+            p.ActiveMembers = 1;
+            Check(p.EquipAndSave(kind, pod), "solo podcast");
+            p.ActiveMembers = 2;
+            Check(p.StageStyle == 13 && p.EquipAndSave(kind, SpecialStages.Jazz), "duo jazz");
+            p = Progress.Load(path);
+            Check(p.StageFor(1) == pod && p.StageFor(2) == SpecialStages.Jazz && !p.Dirty,
+                "solo podcast overrode jazz");
+            p.ActiveMembers = 2;
+            Check(p.EquipAndSave(kind, pod), "duo podcast");
+            p = Progress.Load(path);
+            Check(p.StageFor(1) == pod && p.StageFor(2) == pod && p.FanPoints == points &&
+                p.OwnsModel(PerformanceMode.Vocals, 1), "two independent podcast saves");
+            for (int n = 3; n <= 5; n++)
+            {
+                p.ActiveMembers = n;
+                Check(!p.CanEquipStage(pod) && !p.EquipAndSave(kind, pod) && p.StageStyle == 13, "oversize podcast");
+            }
+            p.ActiveMembers = 1;
+            Check(p.EquipAndSave(kind, SpecialStages.Studio) && p.StageFor(2) == pod, "studio replaced both podcasts");
+            var fields = File.ReadAllLines(path);
+            fields[11] = "4";
+            File.WriteAllLines(path, fields);
+            var recovered = Progress.Load(path);
+            Check(recovered.Dirty && recovered.StageFor(1) == pod && recovered.StageFor(2) == pod,
+                "invalid podcast selection ignored backup");
+            p.ActiveMembers = 2;
+            Check(p.EquipAndSave(kind, 10) && Progress.Load(path).StageFor(1) == SpecialStages.Studio &&
+                Progress.Load(path).StageFor(2) == 10, "return to ordinary stage");
+        }
+
+        private static void PodcastCameras()
+        {
+            var settings = new Settings();
+            var group = settings.Group;
+            group.Roles[0] = PerformanceMode.Guitar;
+            group.Roles[1] = PerformanceMode.Drums;
+            var media = new MediaFrame { Available = true, Playing = true, Title = "A", Source = "Player" };
+            using (var stage = new Stage { Venue = SpecialStages.Podcast, Band = new Lineup(), Fans = 75 })
+            {
+                int firstGuest = 0, firstHost = 0;
+                for (int cast = 0; cast < 3; cast++)
+                {
+                    group.Count = cast == 0 ? 1 : 2;
+                    if (cast == 2) Array.Reverse(group.Order);
+                    string saved = String.Join("\n", settings.Lines());
+                    var show = new Performance { Mode = group.Roles[0], Skill = 6 };
+                    bool mouthOpen = false, mouthClosed = false;
+                    for (int i = 0; i <= 240; i++)
+                    {
+                        show.Update(i / 16.0, new AudioFrame { Active = true, Beats = i / 8.0, Bpm = 120,
+                            Mid = .45, Vocals = .8 }, media);
+                        stage.Band.Bind(show, group);
+                        var cue = new PodcastCue(show);
+                        var frame = stage.Draw(show, settings.Star);
+                        if (i == 32 || i == 232)
+                        {
+                            Check(cue.Split && Hash(frame, 0, 0, 384, Stage.H) == 0, "podcast framing or stray crowd");
+                            int center = RequestState.RoomCenter(2);
+                            for (int y = 6; y <= 98; y++)
+                                Check((frame.GetPixel(center, y).ToArgb() & 0xffffff) == 0x100e29, "broken podcast divider");
+                            // The wood has horizontal seams. The curtain's folds
+                            // start immediately across the divider and run vertically.
+                            Check(frame.GetPixel(center - 2, 45) != frame.GetPixel(center - 2, 46) &&
+                                frame.GetPixel(center + 2, 45) == frame.GetPixel(center + 2, 46) &&
+                                frame.GetPixel(center + 2, 45) != frame.GetPixel(center + 8, 45), "podcast sets misplaced");
+                        }
+                        if (i >= 48 && i < 80)
+                        {
+                            mouthOpen |= cue.Mouth > 0;
+                            mouthClosed |= cue.Mouth == 0;
+                        }
+                        if (i == 56 || i == 112)
+                        {
+                            bool host = i == 56;
+                            Check(!cue.Split && cue.Host == host, "wrong camera");
+                            // The suspended boom crosses the upper right on
+                            // A. The desk mount enters from bottom left on B.
+                            int center = RequestState.RoomCenter(2);
+                            int rail = frame.GetPixel(center + 96, 36).ToArgb() & 0xffffff;
+                            int mount = frame.GetPixel(center - 93, 96).ToArgb() & 0xffffff;
+                            Check((rail == 0x574956) == host && (mount == 0x753b39) != host,
+                                "wrong boom or desk perspective");
+                            Check(Hash(frame, 0, 0, 384, Stage.H) == 0, "close-up leaked into the desktop");
+                            int face = Hash(frame, 502, 26, 38, 31);
+                            Check(face == Hash(stage.Draw(show, settings.Star), 502, 26, 38, 31), "unstable speaking pose");
+                            if (cast == 0 && host) firstHost = face;
+                            if (cast == 0 && !host) firstGuest = face;
+                            if (cast == 1 && host) Check(face != firstHost, "duo retained solo interviewer");
+                            if (cast == 1 && !host) Check(face != firstGuest, "duo omitted second member");
+                            if (cast == 2 && !host) Check(face == firstGuest, "slot swap did not change guest");
+                        }
+                    }
+                    Check(mouthOpen && mouthClosed && saved == String.Join("\n", settings.Lines()),
+                        "static speech or saved roles changed");
+                    media.Playing = false;
+                    media.Paused = true;
+                    show.Update(15.1, new AudioFrame(), media);
+                    show.Update(16.5, new AudioFrame(), media);
+                    var frozen = new PodcastCue(show);
+                    Check(frozen.Split && !frozen.Host && frozen.Mouth == 0 && frozen.Beat == 30, "paused conversation advanced");
+                    media.Playing = true;
+                    media.Paused = false;
+                }
+            }
+        }
+
         private static void Clock()
         {
             var show = new Performance();
@@ -276,6 +387,11 @@ namespace Visualizer
             Check(starter.CanEquipStage(SpecialStages.Studio) && !starter.CanEquipStage(SpecialStages.Jazz),
                 "solo venue at debut");
             Profile(Choices);
+            Check(starter.CanEquipStage(SpecialStages.Podcast) && SpecialStages.Attendance(SpecialStages.Podcast, 75) == 0,
+                "podcast unavailable at debut or seats a crowd");
+            Profile(PodcastChoices);
+            PodcastCameras();
+            Console.WriteLine("PASS  Podcast solo and duo saves, split screen, speaker cuts, pause and lineup order");
             Clock();
             Performances();
             Seating();
@@ -283,7 +399,7 @@ namespace Visualizer
             BarService();
             Studio();
             Console.WriteLine("PASS  Studio chat reactions, pause and encore, and both rounds of jazz bar service");
-            Console.WriteLine("PASS  Five special stages, size gates, old saves, jazz tables, candlelight, triangle seating and rotating curtain call");
+            Console.WriteLine("PASS  Six special stages, size gates, old saves, jazz tables, candlelight, triangle seating and rotating curtain call");
         }
 
         public static void Editor()
@@ -308,6 +424,17 @@ namespace Visualizer
                     Check(p.StageStyle == 13 && group.Count == 2 && !room.Controls["equip"].Enabled, "quintet preview leaked");
                     click("unlock");
                     Check(lineup, "size mismatch shortcut");
+                    click("item19");
+                    click("equip");
+                    Check(p.StageStyle == SpecialStages.Podcast && group.Count == 2, "duo podcast equip");
+                    click("stages");
+                    Check(room.Controls["item19"].Visible && !room.Controls["equip"].Enabled, "podcast selection lost");
+                    Application.DoEvents();
+                    using (var image = new Bitmap(room.Width, room.Height))
+                    {
+                        room.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+                        image.Save(Path.Combine(Output, "Podcast.png"), ImageFormat.Png);
+                    }
                     click("item15");
                     click("equip");
                     Check(p.StageStyle == SpecialStages.Jazz && group.Roles[0] == PerformanceMode.Acoustic &&
@@ -326,6 +453,9 @@ namespace Visualizer
                     group.Count = p.ActiveMembers = 3;
                     room.RefreshLineup();
                     Check(p.StageStyle == 13 && room.Controls["equip"].Enabled, "new lineup selection");
+                    click("item19");
+                    Check(!room.Controls["equip"].Enabled && group.Count == 3, "trio podcast preview changed roster");
+                    click("item16");
                     click("equip");
                     Check(p.StageStyle == SpecialStages.Islands, "trio equip");
                     room.Close();

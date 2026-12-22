@@ -59,7 +59,7 @@ namespace Visualizer
                 star.Style = 13 - i;
                 star.Fringe = 7 - i;
                 star.Traits = 3;
-                star.Dance = 12 - i;
+                star.Dance = (int)DanceRoutine.PocketStep + 1 - i;
                 star.Hair = Idol.HairColors.FromRgb(i);
                 star.Highlight = Idol.HairColors.FromRgb(0xfffedc - i);
                 star.Eye = Idol.Eyes.FromRgb(0x1baaff + i);
@@ -69,6 +69,7 @@ namespace Visualizer
                 star.InstrumentFinish = 5;
                 star.AccessoryColor = Idol.Fabrics.FromRgb(0xfbacdf + i);
                 star.InstrumentColor = Idol.Fabrics.FromRgb(0x4affde + i);
+                star.SecondLightColor = Idol.Fabrics.FromRgb(0xfe3281 + i);
                 star.HatColor = Idol.Fabrics.FromRgb(0x200027 + i);
                 star.TopColor = Idol.Fabrics.FromRgb(0xffffff - i);
                 star.BottomColor = Idol.Fabrics.FromRgb(0x26409a + i);
@@ -82,6 +83,7 @@ namespace Visualizer
             loaded.Group.Outfits.Wear(0, copied);
             Check(copied.Hair == group.Idols[4].Hair && copied.Dance == group.Idols[4].Dance &&
                 copied.Highlight == group.Idols[4].Highlight && copied.InstrumentColor == group.Idols[4].InstrumentColor &&
+                copied.SecondLightColor == group.Idols[4].SecondLightColor &&
                 copied.Fabric == group.Idols[0].Fabric && copied.ShoeColor == group.Idols[0].ShoeColor,
                 "transferring a custom look changed identity");
             loaded.Group.LimitTo(new Progress());
@@ -91,7 +93,7 @@ namespace Visualizer
             var old = new Idol();
             old.ReadWardrobe("2,0,1,3,4,2,0,1,4,1,6,1");
             Check(old.PersonalOutfit && old.Fringe == 0 && old.Highlight == -1 && old.Traits == 0 &&
-                old.Dance == 0 && old.ShoeColor == 6, "legacy wardrobe");
+                old.Dance == 0 && old.ShoeColor == 6 && old.SecondLightColor == -1, "legacy wardrobe");
             Console.WriteLine("PASS  HSV, 24-bit colors, legacy swatches, shared dyes and five member saves");
         }
 

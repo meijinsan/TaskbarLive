@@ -34,7 +34,7 @@ namespace Visualizer
 
         private void UpdateCrowdWave(Performance show, Idol idol)
         {
-            if (Venue == SpecialStages.Studio || Venue == SpecialStages.Jazz ||
+            if (SpecialStages.FixedCast(Venue) ||
                 show.State == Act.Empty || show.State == Act.Entrance || show.SongEnded)
             {
                 call = default(CrowdWave);

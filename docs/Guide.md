@@ -69,12 +69,12 @@ Raise **Performance** in **Backstage → Stats**. Every member can use the unloc
 | 0 | Free | Microphone | Sway, Pop |
 | 1 | 500 FP | Electric guitar, tambourine, cowbell, lightstick | Twirl, Sweet |
 | 2 | 2,500 FP | Bass guitar, acoustic guitar, maracas, dual lightsticks | Rally, Waltz, Prism, Cascade |
-| 3 | 12,500 FP | Keytar, banjo, trumpet | Locking |
+| 3 | 12,500 FP | Keytar, banjo, trumpet | Locking, Pocket Step |
 | 4 | 30,000 FP | Drums, DJ decks, flute | House |
 | 5 | 50,000 FP | Keyboard, saxophone, trombone | Cheer |
 | 6 | 80,000 FP | Violin, harp, accordion | Rock |
 
-In **Lineup**, choose an idol and set **Instrument**. With **Microphone**, pick a **Dance** or leave it on **Auto** to follow tempo and energy. Instrumentalists use **Stance**. For two guitarists who keep time together with different footwork, try **Wide** and **Step** with Sync on.
+In **Lineup**, choose an idol and set **Instrument**. With **Microphone**, **Dance → Auto** shuffles through the unlocked dances, changing every 32 beats. For instrumentalists, **Stance → Auto** shuffles through all five stances, changing every eight beats. Each list plays once in random order before reshuffling. Pick a specific dance or stance to keep it.
 
 Only the original idol can use **Instrument → Auto**. She can switch among the microphone, electric guitar, bass, keytar and drums as you unlock them. Vocal and instrument detection are estimates from the combined sound. Dense arrangements or other apps can confuse them. Choose a specific part to keep it for the whole show.
 
@@ -84,7 +84,9 @@ Watch the guitarists shift their hips, lift the neck upright, spin and swing the
 
 Try **Lightstick** and choose a color beside **Finish**. During an eight-beat solo, the leader sweeps her light from side to side. The crowd follows her arms as her color travels through the stands. Solos follow the choreography and can happen even when the recording has no solo.
 
-Choose **Dual lightsticks** for a 32-beat wotagei routine with side swings, diagonal points, rising cuts and overhead circles. The color beside **Finish** sets the first light and the crowd wave. The second light matches **Outfit**. Set **Sync** on for matching moves or turn it off to stagger the dancers.
+Choose **Dual lightsticks** for a 32-beat wotagei routine with side swings, diagonal points, rising cuts and overhead circles. The color beside **Finish** sets the first light and the crowd wave. Select **Stick 2** to give the second light its own color. Choose **Use outfit color** to have it follow outfit changes again. Set **Sync** on for matching moves or turn it off to stagger the dancers.
+
+At **Performance 3**, select **Microphone → Dance → Pocket Step** for a double-time routine. Both feet swivel, cross and spring apart before the heel flicks, high kick and crossed finish. The 32 counts take 16 beats of the song. Pocket Step also joins the **Auto** shuffle at this level. Choose **Save lineup** to keep your changes.
 
 ### Instrument models
 
@@ -113,11 +115,14 @@ Save the matching lineup size, then open **Backstage → Stages → Specials** a
 | Idols | Show | What to try |
 | ---: | --- | --- |
 | 1 | Studio Session | Use the mixer keys for playback. The side monitor shows simulated fan chat. |
+| 1–2 | Podcast | Join pixel Joe Rogan as a solo guest, or put the host in slot 1 and the guest in slot 2. |
 | 2 | Velvet Jazz Bar | Swap the singer and pianist in Lineup. Hover over the tables for playback bubbles. |
 | 3 | Three Islands | Watch the trio walk the catwalks and wave as they trade platforms. |
 | 4 | Star Terrace | Look for the backup dancers on the side platforms. |
 | 5 | Budokan Orbit | Watch the stage rotate to the beat and the whole group come forward for the bow. |
 
-The studio and jazz bar use fixed roles during the performance. Your regular assignments stay saved.
+The studio, podcast and jazz bar use fixed roles during the performance. Your regular assignments stay saved.
 
-![All five special stages, from the solo studio to the rotating arena](taskbar-live-special-stages.png)
+**Podcast** cuts between a split screen and two close-ups as the speakers take turns. The host sits on the left against the wood wall and the guest sits on the right against red curtains. Their conversation follows playback and adds no voices to your audio. Use the mixer keys below the picture for playback. Swap the two idols in **Lineup** to change hosts.
+
+![Special stages from the solo studio to the rotating arena](taskbar-live-special-stages.png)

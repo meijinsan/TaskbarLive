@@ -109,7 +109,11 @@ namespace Visualizer
                 return (Math.Floor(beat * rate) + .25 * (rate == 1 ? Pose.Frame : Stroke.Frame)) / rate;
             }
         }
-        public DanceRoutine Routine { get { return PlayingInstrument ? dance.Routine : dance.ForStyle(DanceStyle); } }
+        public DanceRoutine Routine { get { return PlayingInstrument ? dance.Accompaniment : dance.ForStyle(DanceStyle); } }
+        internal PlayingStyle StanceAt(int beat)
+        {
+            return Style == PlayingStyle.Auto ? dance.Stance(MemberId, beat, MemberId + PhraseOffset) : Style;
+        }
         public double Energy { get { return Sound.Energy; } }
         public DancePose Pose
         {

@@ -9,15 +9,16 @@ namespace Visualizer
         {
             Levels();
             Automatic();
+            PocketSteps();
             Lineup();
             ArmRelay();
             Silhouettes();
-            Console.WriteLine("PASS  Twelve dances, automatic phrasing, Prism unison and Cascade arm relay");
+            Console.WriteLine("PASS  Thirteen dances, automatic phrasing, Prism unison and Cascade arm relay");
         }
 
         private static void Levels()
         {
-            int[] levels = { 0, 0, 0, 1, 2, 1, 2, 3, 4, 5, 6, 2, 2 };
+            int[] levels = { 0, 0, 0, 1, 2, 1, 2, 3, 4, 5, 6, 2, 2, 3 };
             if (levels.Length != DanceStyles.Names.Length ||
                 levels.Length != Enum.GetValues(typeof(DanceRoutine)).Length + 1)
                 throw new InvalidOperationException("Dance list doesn't match the selector");
@@ -30,7 +31,7 @@ namespace Visualizer
                 {
                     int required = style >= 0 && style < levels.Length ? levels[style] : int.MaxValue;
                     bool active = style > 0 && required <= skill;
-                    var routine = active ? (DanceRoutine)(style - 1) : DanceRoutine.Sway;
+                    var routine = active ? (DanceRoutine)(style - 1) : dance.Routine;
                     if (DanceStyles.Level(style) != required || dance.ForStyle(style) != routine)
                         throw new InvalidOperationException("Incorrect dance unlock at Performance " + skill);
                     if (!active && !dance.Pose(2, 0, style).Vocal().Equals(dance.Pose(2).Vocal()))
@@ -41,27 +42,38 @@ namespace Visualizer
 
         private static void Automatic()
         {
-            var seen = new HashSet<DanceRoutine>();
-            double[] energies = { 0.1, 0.4, 0.6, 0.9 };
             for (int skill = 0; skill <= 6; skill++)
-            for (int band = 0; band < energies.Length; band++)
             {
+                int unlocked = 0;
+                for (int i = 1; i < DanceStyles.Names.Length; i++)
+                    if (DanceStyles.Level(i) <= skill) unlocked++;
+                var seen = new HashSet<DanceRoutine>();
                 var dance = new Choreography(59) { Skill = skill };
-                var sound = new AudioFrame { Active = true, Bpm = 120, BeatConfidence = 1,
-                    Beats = 37, Energy = energies[band] };
+                // Even a constant quiet track with an uncertain beat should
+                // visit every unlocked routine before any can repeat.
+                var sound = new AudioFrame { Active = true, Bpm = 120, Beats = 37, Energy = .1 };
                 dance.Start(sound);
-                var previous = (DanceRoutine)Math.Min(skill + 1, band);
+                var previous = dance.Routine;
                 var crouched = new bool[6];
-                for (int half = 0; half < 256; half++)
+                var first = new DanceRoutine[unlocked];
+                bool reshuffled = false;
+                for (int half = 0; half < 3 * unlocked * 64; half++)
                 {
                     sound.Beats = 37 + half / 2.0;
                     dance.Update(sound, 0.25, false);
-                    if (dance.Routine != previous && (half < 64 || half % 16 != 0))
+                    if ((dance.Routine != previous) != (half > 0 && half % 64 == 0))
                         throw new InvalidOperationException("Automatic dance changed off phrase");
                     if (DanceStyles.Level((int)dance.Routine + 1) > skill)
                         throw new InvalidOperationException("Automatic dance bypassed an unlock");
+                    if (half % 64 == 0)
+                    {
+                        int slot = half / 64 % unlocked;
+                        if (slot == 0) seen.Clear();
+                        if (!seen.Add(dance.Routine)) throw new InvalidOperationException("Repeated dance before full pass");
+                        if (half / 64 < unlocked) first[slot] = dance.Routine;
+                        else reshuffled |= first[slot] != dance.Routine;
+                    }
                     previous = dance.Routine;
-                    if (skill == 6) seen.Add(dance.Routine);
                     if (half % 2 != 0) continue;
                     for (int i = 0; i < crouched.Length; i++)
                     {
@@ -71,9 +83,123 @@ namespace Visualizer
                         crouched[i] = motion == DancePose.Move.Crouch;
                     }
                 }
+                if (seen.Count != unlocked || (unlocked > 2 && !reshuffled))
+                    throw new InvalidOperationException("Auto did not reshuffle all unlocked dances");
             }
-            if (seen.Count != DanceStyles.Names.Length - 1)
-                throw new InvalidOperationException("Some unlocked dances never played on Auto");
+        }
+
+        private static void PocketSteps()
+        {
+            // The shuffle can open directly on Pocket Step. An eight-beat
+            // offset must enter its second half, even on a gapless track.
+            var opening = new Choreography(1) { Skill = 3 };
+            var song = new AudioFrame { Active = true, Beats = 37, Bpm = 120 };
+            for (int i = 0; i < DanceStyles.Names.Length && opening.Routine != DanceRoutine.PocketStep; i++)
+                opening.Start(song);
+            if (opening.Routine != DanceRoutine.PocketStep || opening.Pose(37, 8).Count != 8)
+                throw new InvalidOperationException("Opening Pocket Step lost the member offset");
+
+            // Two counts per beat. Check the sequence in order, independent
+            // of the conductor's shuffle and changes to the backing track.
+            var steps = new DancePose.Drawing[64];
+            for (int i = 0; i < steps.Length; i++)
+                steps[i] = DancePose.At(i / 4.0, DanceRoutine.PocketStep).Vocal();
+            if (steps[0].Left >= steps[1].Left || steps[0].Right <= steps[1].Right ||
+                steps[1].LeftToe <= steps[1].RightToe || steps[2].LeftToe >= steps[2].RightToe ||
+                steps[7].Left <= steps[7].Right || steps[8].RightLift == 0 || steps[10].LeftLift == 0 ||
+                steps[15].Right - steps[15].Left < 20 || steps[16].Right - steps[16].Left > 8)
+                throw new InvalidOperationException("Missing two-foot swivels, cross or split");
+            if (steps[38].RightLift < 10 || steps[38].Right < 10 || steps[39].RightLift >= 6 ||
+                steps[40].RightLift < 10 || steps[40].Right > -20 || steps[42].RightLift < 10 ||
+                steps[38].Left != steps[40].Left || steps[38].Left != steps[42].Left)
+                throw new InvalidOperationException("Missing heel tuck, low pass or high kick");
+            for (int i = 48; i <= 54; i += 2)
+                if ((i < 52 ? steps[i].RightLift : steps[i].LeftLift) < 8 ||
+                    (i < 54 && steps[i + 1].Left <= steps[i + 1].Right))
+                    throw new InvalidOperationException("Lost a double flick or its crossing step");
+            if (steps[60].Microphone != DancePose.Mic.Open || steps[60].RightLift < 8 ||
+                steps[61].HandY <= steps[60].HandY || steps[61].HandY >= steps[62].HandY ||
+                steps[62].Microphone != DancePose.Mic.Clasp || steps[62].Left <= steps[62].Right ||
+                !steps[0].Equals(DancePose.At(16, DanceRoutine.PocketStep).Vocal()))
+                throw new InvalidOperationException("Pocket Step missed its finish or 16-beat loop");
+
+            // Include the half-beat pickup and staggered dancers on both sides
+            // of the first automatic Pocket Step passage.
+            foreach (int offset in new[] { 0, 2, 4, 6, 8, 10 })
+            {
+                var dance = new Choreography(7) { Skill = 3 };
+                var sound = new AudioFrame { Active = true, Bpm = 120, Energy = .58, BeatConfidence = 1 };
+                dance.Start(sound);
+                var previous = dance.Pose(0, offset);
+                int entry = -1;
+                for (int i = 1; i < 16 * 32 * DanceStyles.Names.Length; i++)
+                {
+                    sound.Beats = i / 16.0;
+                    dance.Update(sound, 1.0 / 32, false);
+                    if (entry < 0 && dance.Routine == DanceRoutine.PocketStep) entry = (int)sound.Beats;
+                    var pose = dance.Pose(sound.Beats, offset);
+                    double local = sound.Beats - ((8 - (offset & 7)) & 7) - entry;
+                    if (entry >= 0 && local >= 33) break;
+                    if (pose.PocketStep != (entry >= 0 && local >= 0 && local < 32))
+                        throw new InvalidOperationException("Pocket Step interrupted an offset phrase");
+                    if (i % 4 == 0)
+                    {
+                        var pinned = dance.Pose(sound.Beats, offset, (int)DanceRoutine.PocketStep + 1);
+                        if (!pinned.Vocal().Equals(steps[(i / 4 + offset * 4) % 64]) ||
+                            (pose.PocketStep && local < 31.75 && !pose.Vocal().Equals(steps[(int)(local * 4) % 64])))
+                            throw new InvalidOperationException("Shuffled or skipped a Pocket Step count");
+                    }
+                    if (pose.PocketStep || previous.PocketStep)
+                    {
+                        var a = previous.Vocal();
+                        var b = pose.Vocal();
+                        if ((a.Left != b.Left && a.LeftLift == 0 && b.LeftLift == 0) ||
+                            (a.Right != b.Right && a.RightLift == 0 && b.RightLift == 0))
+                            throw new InvalidOperationException("Sliding Pocket Step boot at " + local);
+                        // Every quarter beat has support except halfway
+                        // through the final hop out of the crossed stance.
+                        int hop = Math.Min(b.LeftLift, b.RightLift);
+                        if (hop > 3 || (hop > 0 && (b.Motion != DancePose.Move.Hop ||
+                            (i % 4 == 0 && local != 31.75))))
+                            throw new InvalidOperationException("Pocket Step missed a landing at " + local);
+                        if (pose.PocketStep != previous.PocketStep)
+                        {
+                            var mic = pose.Microphone();
+                            var last = previous.Microphone();
+                            if (Math.Abs(a.HandX - b.HandX) > 3 || Math.Abs(a.HandY - b.HandY) > 3 ||
+                                Math.Abs(mic.X - last.X) > 3 || Math.Abs(mic.Y - last.Y) > 3 ||
+                                Math.Abs(a.Hip - b.Hip) > 2)
+                                throw new InvalidOperationException("Pocket Step snapped across a phrase boundary");
+                        }
+                    }
+                    previous = pose;
+                }
+                if (entry <= 0) throw new InvalidOperationException("Missing automatic Pocket Step transition");
+            }
+
+            // Switching into and back out of the solo can bypass the normal
+            // eight-count pickup. Both joints should retain the last drawing.
+            var show = new Performance(choreographySeed: 6) { Skill = 3, Mode = PerformanceMode.Vocals,
+                DanceStyle = (int)DanceRoutine.PocketStep + 1 };
+            var band = new Lineup();
+            var group = new Roster();
+            group.Idols[0].Dance = show.DanceStyle;
+            for (int i = 0; i <= 25 * 16; i++)
+            {
+                double beat = i / 16.0;
+                show.Update(beat / 2, new AudioFrame { Active = true, Bpm = 120, Beats = beat,
+                    Energy = .58, BeatConfidence = 1 }, MediaFrame.Empty);
+                band.Bind(show, group);
+                show.Joints.Begin(show);
+                int target = show.DanceSolo ? 20 : 0;
+                int x = target, y = -target;
+                show.Joints.Place(Joint.MicHand, ref x, ref y);
+                int knee = show.Joints.Value(Joint.LeftKnee, target);
+                if (x != knee || y != -x || (beat == 16 && x != 0) || (beat == 24 && x != 20) ||
+                    ((beat == 16.25 || beat == 24.25) && (x <= 0 || x >= 20)) ||
+                    ((beat == 16.5 || beat == 24.5) && x != target))
+                    throw new InvalidOperationException("Pocket Step solo failed to blend on beat " + beat);
+            }
         }
 
         private static void Lineup()

@@ -83,11 +83,7 @@ namespace Visualizer
             }
         };
 
-        private static PlayingStyle Resolve(PlayingStyle choice, int id, int beat)
-        {
-            if (choice != PlayingStyle.Auto) return choice;
-            return PlayingStyle.Wide + ((beat / 8 + id * 2) % Phrases.Length);
-        }
+        internal static int StyleCount { get { return Phrases.Length; } }
 
         private static Key Drawing(PlayingStyle style, PlayingStyle next, int count)
         {
@@ -116,8 +112,8 @@ namespace Visualizer
             int beat = Math.Max(0, (int)Math.Floor(show.Sound.Beats) + show.PhraseOffset +
                 (show.Style == PlayingStyle.Auto ? id : 0));
             int count = beat & 7, frame = show.Pose.Frame;
-            PlayingStyle style = Resolve(show.Style, id, beat);
-            PlayingStyle next = Resolve(show.Style, id, beat + 8);
+            PlayingStyle style = show.StanceAt(beat);
+            PlayingStyle next = show.StanceAt(beat + 8);
             Key a = Drawing(style, next, count);
             Key b = count == 7 ? Drawing(next, next, 0) : Drawing(style, next, count + 1);
             bool sway = style == PlayingStyle.Sway;

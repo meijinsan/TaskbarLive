@@ -26,6 +26,7 @@ namespace Visualizer
 
         public static void Run()
         {
+            Shuffle();
             using (var stage = new Stage())
             {
                 for (var mode = PerformanceMode.Guitar; (int)mode <= InstrumentModels.PartCount; mode++)
@@ -33,6 +34,46 @@ namespace Visualizer
                 Ensemble(stage);
             }
             Console.WriteLine("PASS  Five instrument stances, planted feet, Auto variation, unison and member order");
+        }
+
+        private static void Shuffle()
+        {
+            var group = new Roster { Count = 5 };
+            for (int id = 0; id < group.Count; id++)
+            {
+                group.Roles[id] = PerformanceMode.Guitar;
+                group.Sync[id] = id % 2 == 1;
+            }
+            var band = new Lineup();
+            var show = new Performance(choreographySeed: 95) { Skill = 6, Mode = PerformanceMode.Guitar };
+            int count = PlayingPose.StyleCount;
+            var last = new PlayingStyle[group.Count];
+            var seen = new int[group.Count];
+            var orders = new HashSet<int>();
+            int order = 0;
+            // Start mid-song. Each member's offset should still get a full
+            // pass, including the member more than eight counts ahead.
+            for (int i = 0; i < 4 * count; i++)
+            {
+                Advance(show, 4 * i, 37 + 8 * i);
+                if (i == 3) Array.Reverse(group.Order);
+                band.Bind(show, group);
+                foreach (var member in band.Shows)
+                {
+                    int id = member.MemberId;
+                    var style = PlayingPose.At(member).Style;
+                    Check(style == PlayingPose.At(member).Style, "repaint changed stance");
+                    Check(style != last[id], "stance repeated across shuffle boundary");
+                    last[id] = style;
+                    if (i % count == 0) seen[id] = 0;
+                    int bit = 1 << (int)style;
+                    Check(style != PlayingStyle.Auto && (seen[id] & bit) == 0, "stance repeated before full pass");
+                    seen[id] |= bit;
+                }
+                order = order * 10 + (int)last[0];
+                if ((i + 1) % count == 0) { orders.Add(order); order = 0; }
+            }
+            Check(orders.Count > 1, "fixed stance order");
         }
 
         private static void Footwork(Stage stage, PerformanceMode mode)
@@ -48,7 +89,7 @@ namespace Visualizer
                 var previous = PlayingPose.At(show).Body;
                 int signature = 0, seen = 0;
                 bool stepped = false;
-                // Include the last pickup from Poise back to Wide.
+                // Include the pickup across the shuffle boundary.
                 int beats = style == PlayingStyle.Auto ? 41 : 9;
                 for (int i = 0; i < beats * 4; i++)
                 {

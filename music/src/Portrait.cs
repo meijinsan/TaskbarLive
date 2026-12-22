@@ -193,12 +193,12 @@ namespace Visualizer
         }
 
         private void Face(Idol star, int x, int y, Performance show, double bow, int skin, int hair,
-            int cloth, int direction, bool front = false, bool wink = false)
+            int cloth, int direction, bool front = false, bool wink = false, int speech = -1)
         {
             int dark = Mix(hair, Ink, 0.47), shine = HairShine(star, hair, 0.5);
             int shade = Mix(skin, 0x993c61, 0.37), eye = Idol.Eyes[star.Eye];
             var pose = show.Pose;
-            bool dance = show.Dancing && !show.PlayingInstrument && islandWave == 0;
+            bool dance = speech < 0 && show.Dancing && !show.PlayingInstrument && islandWave == 0;
             if (dance) { front = pose.FacingFront; wink = pose.Wink; }
             int tilt = Round(3 * bow);
             int fx = front ? x : x + direction * 2, fy = y + tilt;
@@ -213,7 +213,8 @@ namespace Visualizer
                 if (j < 7 && j >= -1) Box(fx - r + 1, fy + j, 2 * r - 1, 1, skin);
             }
             bool cheer = dance && pose.Cheer;
-            double blink = show.Now + (show.PlayingInstrument ? show.MemberId * 0.71 : 0);
+            double blink = speech >= 0 ? show.StageBeat * .5 + direction * .48 + .5 :
+                show.Now + (show.PlayingInstrument ? show.MemberId * 0.71 : 0);
             bool shut = bow > 0.32 || (dance && pose.Closed) || (!wink && blink % 3.7 < 0.13);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -244,7 +245,8 @@ namespace Visualizer
             }
             if (bow < 0.4)
             {
-                double vocal = show.Singing ? show.Sound.Mid * 2.3 + (pose.Frame % 2 == 0 ? 0.4 : -0.2) : 0;
+                double vocal = speech >= 0 ? speech :
+                    show.Singing ? show.Sound.Mid * 2.3 + (pose.Frame % 2 == 0 ? 0.4 : -0.2) : 0;
                 int lip = fx + (front ? -1 : Math.Min(0, direction));
                 int width = front ? 3 : 2;
                 Box(lip, fy + 5, width, 1, 0x702c50);
@@ -312,7 +314,7 @@ namespace Visualizer
             if (star.Accessory == 16) Visor(star, fx, fy);
             if (star.Accessory == 7 || star.Accessory == 10 || star.Accessory == 23)
                 Glasses(star, fx, fy, star.Accessory == 10);
-            if ((show.WearingHeadset || show.DanceHeadset) && bow < 0.4)
+            if (speech < 0 && (show.WearingHeadset || show.DanceHeadset) && bow < 0.4)
                 HeadsetMic(x - 8 * direction, fx - 2 * direction, fy, direction, star.Accessory == 1);
         }
     }

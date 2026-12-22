@@ -118,6 +118,7 @@ namespace Visualizer
                 i < (int)PerformanceMode.Guitar ? null : PerformanceGate(Progress.Instrument((PerformanceMode)i).RequiredLevel));
             var stance = Choice("stance", "Stance", 738, 95, 113, Enum.GetNames(typeof(PlayingStyle)),
                 () => (int)Draft.Styles[Id], i => DisplayGroup.Styles[Id] = (PlayingStyle)i);
+            hints.SetToolTip(stance, "Auto shuffles through all five stances, changing every eight beats.");
             updateFields.Add(delegate {
                 stance.Enabled = Draft.Roles[Id] != PerformanceMode.Vocals;
                 if (!stance.Enabled) { stance.Text = "Vocal"; stance.AccessibleName = "Stance follows vocal dance"; }
@@ -135,8 +136,14 @@ namespace Visualizer
                 () => Star.InstrumentColor, i => Star.InstrumentColor = i, "Original");
             var dance = Choice("dance", "Dance", 789, 130, 198, DanceStyles.Names, () => Star.Dance,
                 i => Star.Dance = i, i => PerformanceGate(DanceStyles.Level(i)));
-            hints.SetToolTip(dance, "Choose a microphone routine or let Auto respond to tempo and energy.");
+            hints.SetToolTip(dance, "Auto shuffles through every unlocked microphone dance, changing every 32 beats.");
+            var secondLight = Dye("secondLight", "Second lightstick", 789, 130, 198, Idol.Fabrics,
+                () => Star.SecondLightColor, i => Star.SecondLightColor = i, "Outfit");
             updateFields.Add(delegate {
+                bool dual = Draft.Roles[Id] == PerformanceMode.DualLightsticks;
+                bool editing = Editing && !inOutfits && !inBook && !inModels && !Picking;
+                secondLight.Visible = editing && dual;
+                dance.Visible = editing && !dual;
                 dance.Enabled = Draft.Roles[Id] <= PerformanceMode.Vocals;
                 if (!dance.Enabled) { dance.Text = "Mic only"; dance.AccessibleName = "Dance styles require a microphone"; }
             });
@@ -247,7 +254,7 @@ namespace Visualizer
         private void ReplaceLook(bool shuffle)
         {
             var look = new Idol { Name = Star.Name, InstrumentFinish = Star.InstrumentFinish,
-                LeftHanded = Star.LeftHanded,
+                LeftHanded = Star.LeftHanded, SecondLightColor = Star.SecondLightColor,
                 InstrumentColor = Star.InstrumentColor, Dance = Star.Dance, PersonalOutfit = profile.CostumeStyle != 0 };
             look.CopyModelsFrom(Star);
             if (shuffle)

@@ -109,7 +109,9 @@ namespace Visualizer
         {
             int model = instrumentOwner.Model(PerformanceMode.DualLightsticks);
             int length = BatonLength(model) - 2;
-            int primary = LightstickColor(instrumentOwner), secondary = Idol.Fabrics[instrumentOwner.Fabric];
+            int primary = LightstickColor(instrumentOwner);
+            int secondary = Idol.Fabrics[instrumentOwner.SecondLightColor < 0 ?
+                instrumentOwner.Fabric : instrumentOwner.SecondLightColor];
             double beat = s.GestureBeat;
             bool active = s.Dancing && islandWave == 0;
             var pose = WotaPose.At(beat);

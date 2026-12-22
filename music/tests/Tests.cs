@@ -151,7 +151,7 @@ namespace Visualizer
         {
             using (var stage = new Stage())
             {
-                var show = new Performance(choreographySeed: 1);
+                var show = new Performance(choreographySeed: 1) { DanceStyle = (int)DanceRoutine.Pop + 1 };
                 var star = new Idol();
                 var frame = stage.Draw(show, star);
                 var crowd = new Rectangle(0, Stage.H / 2, 360, Stage.H / 2);
@@ -258,7 +258,7 @@ namespace Visualizer
                     loud.Beats = i / 12.0;
                     dancer.Update(i / 30.0, loud, MediaFrame.Empty);
                 }
-                Check(dancer.Routine == DanceRoutine.Pop + skill && dancer.PlayingGuitar == (skill > 0),
+                Check(DanceStyles.Level((int)dancer.Routine + 1) <= skill && dancer.PlayingGuitar == (skill > 0),
                     "Performance did not gate dance moves and automatic guitar");
             }
             var song = new MediaFrame { Available = true, Playing = true, Title = "Opening" };

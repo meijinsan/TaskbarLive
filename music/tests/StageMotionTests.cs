@@ -99,6 +99,13 @@ namespace Visualizer
             var solo = MotionAt(part, 9);
             if (!solo.LightstickSolo) throw new InvalidOperationException("Missing dual lightstick solo");
             int baseline = DancerHash(solo, member);
+            member.SecondLightColor = member.Fabric;
+            if (DancerHash(solo, member) != baseline)
+                throw new InvalidOperationException("Legacy second light no longer follows the outfit");
+            member.SecondLightColor = Idol.Fabrics.FromRgb(0xfaea23);
+            if (DancerHash(solo, member) == baseline || LightstickColor(member) != Idol.Fabrics[1])
+                throw new InvalidOperationException("Second light did not change independently");
+            member.SecondLightColor = -1;
             member.SetModel(PerformanceMode.Lightstick, 2);
             if (baseline != DancerHash(solo, member))
                 throw new InvalidOperationException("Solo fell back to a single lightstick");

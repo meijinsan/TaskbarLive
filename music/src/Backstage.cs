@@ -290,7 +290,7 @@ namespace Visualizer
             Highlight(moreParts, page == 1);
             Highlight(extraParts, page == 2);
             selected = Equipped >= First && Equipped < First + Count ? Equipped : First;
-            if (SpecialTab) selected = First + progress.ActiveMembers - 1;
+            if (SpecialTab && Equipped < First) selected = First + progress.ActiveMembers - 1;
             if (InstrumentTab && Equipped < 0) selected = -1;
             // Use the actual strip width so changing pages also works after DPI scaling.
             int gap = preview.Width / 100, span = preview.Width + gap;
@@ -354,7 +354,7 @@ namespace Visualizer
         internal void RefreshLineup()
         {
             if (SpecialTab && lastMembers != progress.ActiveMembers)
-                selected = First + progress.ActiveMembers - 1;
+                selected = Equipped >= First ? Equipped : First + progress.ActiveMembers - 1;
             // Follow a newly assigned lead part. Appearance-only edits keep
             // the user's current stage, costume or instrument preview open.
             if (InstrumentTab && lastMode != performanceMode())
@@ -417,8 +417,9 @@ namespace Visualizer
                 if (SpecialTab)
                 {
                     int size = SpecialStages.Members(i);
-                    state = SpecialStages.Size(size) + (i == Equipped ? "  ·  Equipped" : open ? "  ·  Ready" :
-                        size > progress.MaxMembers ? "  ·  Lv. " + (size - 1) : progress.StageFor(size) == i ? "  ·  Saved" : "");
+                    bool saved = progress.StageFor(size) == i || (i == SpecialStages.Podcast && progress.StageFor(2) == i);
+                    state = SpecialStages.LineupSize(i) + (i == Equipped ? "  ·  Equipped" : open ? "  ·  Ready" :
+                        size > progress.MaxMembers ? "  ·  Lv. " + (size - 1) : saved ? "  ·  Saved" : "");
                 }
                 // A saved special may need a smaller or larger lineup even
                 // though its Leadership requirement is already satisfied.
@@ -457,7 +458,7 @@ namespace Visualizer
                 available.Text = "Current lineup    ·    " + SpecialStages.Size(progress.ActiveMembers);
                 string status = selected == Equipped ? "Saved for this lineup size" : ready ? "Free to equip" :
                     canArrange ? "Set this size in Lineup" : "Requires Leadership " + (size - 1);
-                message.Text += "    /    " + SpecialStages.Size(size) + "    ·    " + status;
+                message.Text += "    /    " + SpecialStages.LineupSize(selected) + "    ·    " + status;
                 if (!ready && canArrange)
                 {
                     unlock.Text = "Edit lineup…";
@@ -470,7 +471,7 @@ namespace Visualizer
             Detail(!ready ? "Requires " + choice.Stat + " Lv. " + choice.RequiredLevel +
                 (dedicated ? "   ·   Dedicated part only. Select it manually." : "   ·   Shared by all idols") :
                 InstrumentTab && PerformanceMode.Guitar + selected == PerformanceMode.DualLightsticks ?
-                    "Dance wotagei with two lights. Set their colors in Lineup beside Finish and Outfit." :
+                    "Dance wotagei with two lights. Set their colors in Lineup beside Finish and Stick 2." :
                 InstrumentTab && PerformanceMode.Guitar + selected == PerformanceMode.Lightstick ?
                     "Lead the crowd during solos. Set the wave color in Lineup beside Finish." :
                 dedicated ? "Dedicated part only. Select it manually here or in Lineup." :
@@ -518,12 +519,12 @@ namespace Visualizer
             if (StatsTab) return settings == null ? null : settings.Group;
             if (tab != UpgradeKind.Stage) return null;
             int required = SpecialStages.Members(style);
-            if (required == 0 || (settings != null && required == settings.Group.Count))
+            if (required == 0 || (settings != null && SpecialStages.Fits(style, settings.Group.Count)))
                 return settings == null ? null : settings.Group;
             // Preview missing members without ever expanding the real roster.
             var group = settings == null ? new Roster() : settings.Group.Copy();
             if (settings == null) group.Idols[0] = pictured;
-            group.Count = required;
+            group.Count = SpecialStages.Fits(style, progress.ActiveMembers) ? progress.ActiveMembers : required;
             return group;
         }
 

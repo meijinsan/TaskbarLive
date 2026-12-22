@@ -162,7 +162,7 @@ namespace Visualizer
                 var part = Progress.Instrument(show.Part);
                 string playing = part == null ? (show.Singing ? "Vocals" : "Dancing") :
                     part.Name + (show.Singing ? " + vocals" : "");
-                bool specialCast = stage.Venue == SpecialStages.Studio || stage.Venue == SpecialStages.Jazz;
+                bool specialCast = SpecialStages.FixedCast(stage.Venue);
                 Item(list, "Performing · " + (specialCast ? Progress.Find(UpgradeKind.Stage, stage.Venue).Name : playing)).Enabled = false;
                 var lead = Progress.Instrument(show.Lead);
                 if (!specialCast && lead != null && !progress.Unlocked(lead))
@@ -179,7 +179,7 @@ namespace Visualizer
                 "Arrange the formation and customize each idol’s look, dance, instrument and stance.";
             var helper = Item(list, "YouTube helper", mark: PixelMenu.Mark.Play);
             YouTubeSetup.Populate(helper);
-            Item(list, stage.Venue == SpecialStages.Studio ? "Enable soundboard controls" :
+            Item(list, SpecialStages.UsesMixer(stage.Venue) ? "Enable soundboard controls" :
                 stage.Venue == SpecialStages.Jazz ? "Hover over tables for playback bubbles" :
                 "Hover over fans for playback signs", delegate {
                 settings.FanControls = !settings.FanControls;
@@ -432,17 +432,17 @@ namespace Visualizer
             Point pointer = Cursor.Position;
             long tick = clock.ElapsedMilliseconds;
             string feedback = media == null ? "Rehearsal" : media.Feedback;
-            bool audience = SpecialStages.HasAudience(stage.Venue);
+            bool mixer = SpecialStages.UsesMixer(stage.Venue);
             bool wasInteractive = signs.Signs.Interactive;
             if (settings.FanControls && !menu.Visible)
                 signs.Track(layout, pointer, tick, show.State, stage.Fans, player, feedback,
-                    stage.Venue == SpecialStages.Studio ? ControlStyle.Mixer :
+                    mixer ? ControlStyle.Mixer :
                     stage.Venue == SpecialStages.Jazz ? ControlStyle.Bubbles : ControlStyle.Signs);
             else signs.Dismiss();
             // The regulars and the jazz candles share the existing 10 Hz idle poll.
             bool idle = show.State == Act.Empty;
-            if (!idle || !idleDrawn || (show.Lingering && audience) || stage.Venue == SpecialStages.Jazz ||
-                (stage.Venue == SpecialStages.Studio && (wasInteractive || signs.Signs.Interactive || menu.Visible)))
+            if (!idle || !idleDrawn || (show.Lingering && SpecialStages.HasAudience(stage.Venue)) || stage.Venue == SpecialStages.Jazz ||
+                (mixer && (wasInteractive || signs.Signs.Interactive || menu.Visible)))
             {
                 stage.Band.Bind(show, settings.Group);
                 overlay.Present(stage.Draw(show, settings.Star, layout));

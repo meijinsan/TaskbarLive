@@ -79,7 +79,8 @@ namespace Visualizer
             new Upgrade(38, UpgradeKind.Stage, SpecialStages.Terrace, "Star Terrace", 3),
             new Upgrade(39, UpgradeKind.Stage, SpecialStages.Orbit, "Budokan Orbit", 4),
             new Upgrade(40, UpgradeKind.Instrument, 18, "Lightstick", 1),
-            new Upgrade(41, UpgradeKind.Instrument, 19, "Dual lightsticks", 2)
+            new Upgrade(41, UpgradeKind.Instrument, 19, "Dual lightsticks", 2),
+            new Upgrade(42, UpgradeKind.Stage, SpecialStages.Podcast, "Podcast", 0)
         };
         private static readonly int[][] Prices = {
             new[] { 0, 500, 2500, 12500, 30000, 50000, 80000 },
@@ -88,7 +89,7 @@ namespace Visualizer
         };
         private static readonly string[][] Rewards = {
             new[] { "Microphone · Sway and Pop", "Guitar, tambourine, cowbell, lightstick · Twirl, Sweet",
-                "Bass, acoustic, maracas, dual lights · Rally, Waltz, Prism, Cascade", "Keytar, banjo, trumpet · Locking",
+                "Bass, acoustic, maracas, dual lights · Rally, Waltz, Prism, Cascade", "Keytar, banjo, trumpet · Locking, Pocket Step",
                 "Drums, DJ decks, flute · House", "Keyboard, saxophone, trombone · Cheer",
                 "Violin, harp, accordion · Rock" },
             new[] { "8 looks · Ears, pins, pearls and aviators", "Stardust · Star pins, rosette and 11 looks",
@@ -162,19 +163,20 @@ namespace Visualizer
         }
         // A size change never destroys a preference. The last ordinary
         // venue remains the default for sizes without a special engagement.
-        private int regularStage = 4, specials;
+        private int regularStage = 4, specials, podcasts;
         public int StageStyle { get { return StageFor(ActiveMembers); } }
         internal int RegularStage { get { return regularStage; } }
         internal int StageFor(int count)
         {
-            if (count < 1 || count > MaxMembers || (specials & (1 << (count - 1))) == 0)
-                return regularStage;
-            return SpecialStages.Studio + count - 1;
+            if (count < 1 || count > MaxMembers) return regularStage;
+            int bit = 1 << (count - 1);
+            if ((podcasts & bit) != 0) return SpecialStages.Podcast;
+            return (specials & bit) != 0 ? SpecialStages.Studio + count - 1 : regularStage;
         }
         internal bool CanEquipStage(int style)
         {
-            int count = SpecialStages.Members(style);
-            return (count == 0 || count == ActiveMembers) && Unlocked(Find(UpgradeKind.Stage, style));
+            return (SpecialStages.Members(style) == 0 || SpecialStages.Fits(style, ActiveMembers)) &&
+                Unlocked(Find(UpgradeKind.Stage, style));
         }
         public int CostumeStyle { get; private set; }
         public bool Dirty { get; private set; }
@@ -288,12 +290,11 @@ namespace Visualizer
                 if (!CanEquipStage(style)) return false;
                 Dirty |= StageStyle != style;
                 int bit = 1 << (ActiveMembers - 1);
-                if (SpecialStages.Members(style) != 0) specials |= bit;
-                else
-                {
-                    regularStage = style;
-                    specials &= ~bit;
-                }
+                specials &= ~bit;
+                podcasts &= ~bit;
+                if (style == SpecialStages.Podcast) podcasts |= bit;
+                else if (SpecialStages.Members(style) != 0) specials |= bit;
+                else regularStage = style;
             }
             else
             {
@@ -309,6 +310,7 @@ namespace Visualizer
             if (!next.Equip(kind, style) || !next.Save()) return false;
             regularStage = next.regularStage;
             specials = next.specials;
+            podcasts = next.podcasts;
             CostumeStyle = next.CostumeStyle;
             Dirty = restoring = false;
             return true;
@@ -375,7 +377,8 @@ namespace Visualizer
             const NumberStyles digits = NumberStyles.None;
             int stage, costume;
             bool legacy = fields.Length == 4 && fields[0] == "1";
-            bool current = fields.Length == 11 && fields[0] == "6";
+            bool hasPodcasts = fields.Length == 12 && fields[0] == "7";
+            bool current = hasPodcasts || (fields.Length == 11 && fields[0] == "6");
             bool hasSpecials = current || (fields.Length == 11 && (fields[0] == "4" || fields[0] == "5"));
             bool hasModels = hasSpecials || (fields.Length == 10 && fields[0] == "3");
             if ((!legacy && !hasModels && (fields.Length != 9 || fields[0] != "2")) ||
@@ -408,6 +411,9 @@ namespace Visualizer
             int savedSpecials = 0;
             if (hasSpecials && (!Int32.TryParse(fields[10], digits, culture, out savedSpecials) ||
                 savedSpecials >= (1 << MaxMembers))) return false;
+            int savedPodcasts = 0;
+            if (hasPodcasts && (!Int32.TryParse(fields[11], digits, culture, out savedPodcasts) ||
+                savedPodcasts >= (1 << Math.Min(2, MaxMembers)) || (savedPodcasts & savedSpecials) != 0)) return false;
             if (hasModels)
             {
                 string tiers = fields[9];
@@ -427,6 +433,7 @@ namespace Visualizer
             Dirty = legacy;
             regularStage = stage;
             specials = savedSpecials;
+            podcasts = savedPodcasts;
             CostumeStyle = costume;
             return true;
         }
@@ -439,9 +446,11 @@ namespace Visualizer
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                byte[] data = Encoding.UTF8.GetBytes(String.Format(CultureInfo.InvariantCulture,
-                    "6\n{0}\n{1}\n{2}\n{3}\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n",
-                    listenedMs, regularStage, CostumeStyle, fanClock, spent, levels[0], levels[1], levels[2], modelTiers, specials));
+                // Preserve v6 compatibility until a second choice is actually used.
+                string format = (podcasts == 0 ? "6" : "7") + "\n{0}\n{1}\n{2}\n{3}\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n" +
+                    (podcasts == 0 ? "" : "{10}\n");
+                byte[] data = Encoding.UTF8.GetBytes(String.Format(CultureInfo.InvariantCulture, format,
+                    listenedMs, regularStage, CostumeStyle, fanClock, spent, levels[0], levels[1], levels[2], modelTiers, specials, podcasts));
                 // Flush a sibling before replacing the prior snapshot. During
                 // recovery preserve the last good backup until the next save.
                 try

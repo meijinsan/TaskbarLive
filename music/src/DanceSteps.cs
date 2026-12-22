@@ -108,7 +108,7 @@ namespace Visualizer
                 Echo, Punch, Pull, Crouch, Hop, Land, Raise, Down
             },
             SweetSteps(), WaltzSteps(), LockingSteps(), HouseSteps(), CheerSteps(), RockSteps(),
-            PrismSteps(), CascadeSteps()
+            PrismSteps(), CascadeSteps(), PocketSteps()
         };
     }
 }

@@ -77,8 +77,9 @@ namespace Visualizer
             string next = max ? "Top rank" : String.Format("{0:N0} fans to rank {1}",
                 Progress.Thresholds[level + 1] - fans, Progress.Ranks[level + 1]);
             string listening = String.Format("{0:N0}m {1:00}s  ·  {2}  ·  {3}",
-                progress.Minutes, progress.RemainderSeconds, !SpecialStages.HasAudience(stage.Venue) ?
-                "Simulated chat" : stage.Venue == SpecialStages.Jazz ? "3 at the tables" : stage.Fans + " in the crowd", fanStatus());
+                progress.Minutes, progress.RemainderSeconds, stage.Venue == SpecialStages.Podcast ? "Podcast" :
+                stage.Venue == SpecialStages.Studio ? "Simulated chat" :
+                stage.Venue == SpecialStages.Jazz ? "3 at the tables" : stage.Fans + " in the crowd", fanStatus());
             string focus = SpecialTab ? "Preview    /    " + TitleFor(selected) + "    ·    " + SpecialStages.Size(previewGroup.Count) :
                 StatsTab && previewGroup != null && previewGroup.Count > 1 ? "On stage    /    " + previewGroup.Count + " idols" :
                 StatsTab || selected < 0 ? "On stage    /    " + idol().Name :

@@ -43,8 +43,44 @@ namespace Visualizer
                 foreach (int side in new[] { -1, 1 })
                 for (int count = 1; count <= Roster.Capacity; count++)
                     StairWalk(stage, count, side);
+                PodcastPlacement(stage);
             }
             Console.WriteLine("PASS  Mirrored and centered scenes, split audiences and both stair exits for 1–5 idols");
+        }
+
+        private static void PodcastPlacement(Stage stage)
+        {
+            var group = new Roster { Count = 2 };
+            var show = new Performance();
+            // Check both boom directions as well as the two-seat view.
+            for (int i = 0; i <= 65; i++)
+            {
+                show.Rehearse(i / 10.0);
+                if (i == 20 || i == 30 || i == 65) CheckPodcastCamera(stage, group, show);
+            }
+        }
+
+        private static void CheckPodcastCamera(Stage stage, Roster group, Performance show)
+        {
+            stage.Band.Bind(show, group);
+            stage.Venue = SpecialStages.Podcast;
+            using (var original = (Bitmap)stage.Draw(show, group.Idols[0]).Clone())
+            for (int side = 0; side <= 1; side++)
+            {
+                var placed = stage.Draw(show, group.Idols[0], new Layout(Area, 1, side));
+                int edge = RequestState.RoomCenter(side);
+                for (int y = 0; y < Stage.H; y++)
+                    Check(placed.GetPixel(edge - 127, y).A == 0 && placed.GetPixel(edge + 127, y).A == 0,
+                        "podcast crop spilled outside the monitor");
+                for (int y = 0; y < 102; y += 2)
+                for (int x = -126; x <= 126; x += 2)
+                    Check(placed.GetPixel(RequestState.RoomCenter(side) + x, y) ==
+                        original.GetPixel(RequestState.RoomCenter(2) + x, y), "podcast viewfinder or sign flipped");
+                for (int y = 103; y < Stage.H; y++)
+                for (int x = -39; x <= 39; x++)
+                    Check(placed.GetPixel(RequestState.MixerAnchor(side) + x, y) ==
+                        original.GetPixel(RequestState.MixerAnchor(2) + x, y), "podcast mixer out of place");
+            }
         }
 
         private static void Views(Stage stage)

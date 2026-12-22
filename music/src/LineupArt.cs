@@ -121,13 +121,15 @@ namespace Visualizer
                 if (Editing && Draft.Roles[Id] == PerformanceMode.Lightstick)
                     hint = "Choose a color beside Finish. During her solo, a wave of that color crosses the crowd.";
                 if (Editing && Draft.Roles[Id] == PerformanceMode.DualLightsticks)
-                    hint = "Wotagei uses two lights. Pick their colors beside Finish and Outfit.";
+                    hint = "Set the first light beside Finish. Stick 2 can match the outfit or use its own color.";
                 if (Editing && Draft.Roles[Id] <= PerformanceMode.Vocals)
                 {
                     if (Star.Dance == (int)DanceRoutine.Prism + 1)
                         hint = "Prism uses a headset. Choose Prism and Sync on each singer for matching poses.";
                     if (Star.Dance == (int)DanceRoutine.Cascade + 1)
                         hint = "Synced Cascade singers pass the arm pattern along the line while stepping in time.";
+                    if (Star.Dance == (int)DanceRoutine.PocketStep + 1)
+                        hint = "Pocket Step runs in double time. Turn on Sync to match the swivels, crosses and kicks.";
                 }
                 if (inOutfits) hint = "Save or replace a shared outfit with this idol’s personal clothing and accessory.";
                 if (inBook) hint = BookHint();
@@ -138,11 +140,12 @@ namespace Visualizer
                 int venue = profile.StageFor(Draft.Count);
                 if (!Editing && SpecialStages.Members(venue) != 0)
                     hint = Progress.Find(UpgradeKind.Stage, venue).Name + "    ·    " + SpecialStages.Description(venue);
-                if (Editing && !inOutfits && !inBook && !inModels &&
-                    (venue == SpecialStages.Studio || venue == SpecialStages.Jazz))
+                if (Editing && !inOutfits && !inBook && !inModels && SpecialStages.FixedCast(venue))
                     hint = "This stage has fixed parts. Your instrument choice still applies at regular venues.";
                 if (Picking) hint = dyeLabel == "Lightstick" ?
                     "The crowd echoes this color during her solo. Pick a shade or type a hex or RGB value." :
+                    dyeLabel == "Second lightstick" ?
+                    "Pick a separate glow for Stick 2 or choose Use outfit color to follow outfit changes." :
                     dyeLabel == "Whole outfit" ?
                     "This color will replace individual clothing dyes. Cancel keeps them." :
                     "Drag to pick a shade or enter a six-digit hex code or RGB values from 0 to 255.";
@@ -232,7 +235,8 @@ namespace Visualizer
             int[] rows = { 95, 130, 189, 224, 259, 294, 353, 388, 423, 458, 493 };
             for (int i = 0; i < rows.Length; i++)
                 TextAt(g, labels[i], strong, Paper, 360, rows[i], 101, 29);
-            string[] rightLabels = { "Stance", "Dance", "Fringe", "Highlights", "Eyes", "Ears / tail" };
+            string[] rightLabels = { "Stance", Draft.Roles[Id] == PerformanceMode.DualLightsticks ? "Stick 2" : "Dance",
+                "Fringe", "Highlights", "Eyes", "Ears / tail" };
             for (int i = 0; i < rightLabels.Length; i++)
                 TextAt(g, rightLabels[i], strong, Paper, 674, rows[i], 112, 29);
         }

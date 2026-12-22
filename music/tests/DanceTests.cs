@@ -42,7 +42,7 @@ namespace Visualizer
             for (var routine = DanceRoutine.Sway; routine <= DanceRoutine.Rally; routine++)
             for (var mode = PerformanceMode.Vocals; (int)mode <= InstrumentModels.PartCount; mode++)
             {
-                var show = new Performance { Mode = mode, Skill = 6 };
+                var show = new Performance { Mode = mode, Skill = 6, DanceStyle = (int)routine + 1 };
                 var sound = new AudioFrame { Active = true, Bpm = 120, Mid = 0.72, Vocals = 1,
                     Energy = new[] { 0.1, 0.4, 0.6, 0.9 }[(int)routine] };
                 show.Update(0, sound, MediaFrame.Empty);
@@ -104,7 +104,24 @@ namespace Visualizer
             {
                 if (from == to) continue;
                 var first = DancePose.At(0, to).Vocal();
-                foreach (double phase in new[] { 0.3, 0.6, 0.9 })
+                // Pocket Step uses the last half beat to uncross and land.
+                if (from == DanceRoutine.PocketStep)
+                {
+                    var last = DancePose.At(beat + .5, from).Vocal();
+                    for (int i = 8; i < 16; i++)
+                    {
+                        var step = DancePose.At(beat + i / 16.0, from, to).Vocal();
+                        if ((i == 8 && !step.Equals(last)) ||
+                            (last.LeftLift == 0 && step.LeftLift == 0 && last.Left != step.Left) ||
+                            (last.RightLift == 0 && step.RightLift == 0 && last.Right != step.Right) ||
+                            Math.Abs(step.HandX - last.HandX) > 6 || Math.Abs(step.HandY - last.HandY) > 6)
+                            throw new InvalidOperationException("Pocket Step snapped on the way to " + to);
+                        last = step;
+                    }
+                }
+                var phases = from == DanceRoutine.PocketStep ?
+                    new[] { 0.9, 0.9375, 0.99 } : new[] { 0.3, 0.6, 0.9 };
+                foreach (double phase in phases)
                 {
                     var pickup = DancePose.At(beat + phase, from, to).Vocal();
                     if (pickup.LeftLift != 0 || pickup.RightLift != 0 ||
@@ -126,30 +143,33 @@ namespace Visualizer
                 sound.Energy = new[] { 0.1, 0.4, 0.6, 0.9 }[(int)routine % 4];
                 sound.Beats = 0;
                 var dance = new Choreography(391 + (int)routine) { Skill = 6 };
-                int style = routine <= DanceRoutine.Rally ? 0 : (int)routine + 1;
+                int style = (int)routine + 1;
                 dance.Start(sound);
                 var phrases = new HashSet<int>();
-                var previous = DancePose.At(31.2, routine).Vocal();
+                bool pocket = routine == DanceRoutine.PocketStep;
+                int samples = pocket ? 16 : 4;
+                var previous = DancePose.At(pocket ? 31.9375 : 31.2, routine).Vocal();
                 int signature = 0, last = 0;
-                for (int i = 0; i < 32 * 16 * 4; i++)
+                for (int i = 0; i < 32 * 16 * samples; i++)
                 {
-                    double beat = i / 4 + phases[i % 4];
+                    double beat = pocket ? i / 16.0 : i / 4 + phases[i % 4];
                     sound.Beats = beat;
-                    dance.Update(sound, 0.125, false);
+                    dance.Update(sound, 0.5 / samples, false);
                     var key = dance.Pose(beat, 0, style).Vocal();
                     if (!key.Equals(dance.Pose(beat, 0, style).Vocal()))
                         throw new InvalidOperationException("Randomness advanced during repaint");
                     if ((previous.LeftLift == 0 && key.LeftLift == 0 && previous.Left != key.Left) ||
                         (previous.RightLift == 0 && key.RightLift == 0 && previous.Right != key.Right))
                         throw new InvalidOperationException("Shuffled phrase slid a planted foot in " + routine);
-                    bool airborne = key.Motion == DancePose.Move.Crouch && i % 4 == 3 ||
+                    bool airborne = pocket && key.Motion == DancePose.Move.Hop ||
+                        key.Motion == DancePose.Move.Crouch && i % 4 == 3 ||
                         key.Motion == DancePose.Move.Jump && i % 4 != 3;
                     if (airborne != (key.LeftLift > 0 && key.RightLift > 0))
                         throw new InvalidOperationException("Shuffled phrase lost its footing in " + routine);
                     previous = key;
-                    if (i % 4 != 0) continue;
+                    if (i % samples != 0) continue;
                     signature = unchecked(signature * 31 + key.HandX * 41 + key.HandY + key.Hip * 983);
-                    if (i % 32 == 28)
+                    if (i / samples % 8 == 7)
                     {
                         if (last == signature) throw new InvalidOperationException("Repeated eight-count");
                         phrases.Add(signature);
@@ -157,7 +177,8 @@ namespace Visualizer
                         signature = 0;
                     }
                 }
-                if (phrases.Count != 8) throw new InvalidOperationException("Missing variations for " + routine);
+                if (phrases.Count != (pocket ? 2 : 8))
+                    throw new InvalidOperationException("Missing variations for " + routine);
             }
 
             for (int i = 0; i < 160; i++)
@@ -165,8 +186,13 @@ namespace Visualizer
                 sound.Beats = i;
                 lead.Update(i * 0.5, sound, MediaFrame.Empty);
                 band.Bind(lead, group);
-                if (!lead.DanceSolo && !band.Shows[1].DanceSolo &&
-                    !lead.Pose.Vocal().Equals(band.Shows[1].Pose.Vocal()))
+                var other = band.Shows[1];
+                if (lead.DanceSolo || other.DanceSolo) continue;
+                // Cascade deliberately delays the second member's arms.
+                var a = lead.Pose.Vocal();
+                var b = other.Pose.Vocal();
+                if (lead.Routine != other.Routine || a.Left != b.Left || a.Right != b.Right ||
+                    (lead.Routine != DanceRoutine.Cascade && !a.Equals(b)))
                     throw new InvalidOperationException("Synchronized members chose different moves");
             }
             // The lead's style change can fall in the middle of an offset jump.
@@ -189,12 +215,13 @@ namespace Visualizer
                     crouched = motion == DancePose.Move.Crouch;
                 }
             }
-            Console.WriteLine("PASS  96 dance phrases, stable repaints, grounded transitions and group sync");
+            Console.WriteLine("PASS  Dance phrases, stable repaints, grounded transitions and group sync");
         }
 
         private static void Selection()
         {
-            var show = new Performance { Mode = PerformanceMode.Vocals, Skill = 2 };
+            // Instrumental accompaniment still follows tempo and energy.
+            var show = new Performance { Mode = PerformanceMode.Guitar, Skill = 2 };
             // A nonzero starting beat models another song on the same audio clock.
             var sound = new AudioFrame { Active = true, Bpm = 120, Energy = 0.40 };
             for (int i = 0; i < 40 * 15; i++)
@@ -206,18 +233,18 @@ namespace Visualizer
                     beat < 24 ? 0.9 : beat < 32 ? 0.08 : 0.6;
                 show.Update(i / 30.0, sound, MediaFrame.Empty);
                 var expected = beat < 24 ? DanceRoutine.Pop : beat < 32 ? DanceRoutine.Rally : DanceRoutine.Sway;
-                if (show.Routine != expected || show.Sound.Beats != sound.Beats || show.Pose.Count % 8 != (int)beat % 8)
-                    throw new InvalidOperationException("Dance changed off the eight-count at " + beat);
+                if (show.Routine != expected || show.Sound.Beats != sound.Beats || show.Pose.Count % 8 != (int)sound.Beats % 8)
+                    throw new InvalidOperationException("Accompaniment changed off the eight-count at " + beat);
             }
             // Identical band activity at three different tempos.
             foreach (int bpm in new[] { 80, 120, 160 })
             {
                 var dance = new Choreography();
                 dance.Start(new AudioFrame { Active = true, Bpm = bpm, Energy = 0.62 });
-                if (dance.Routine != (bpm == 160 ? DanceRoutine.Rally : DanceRoutine.Twirl))
+                if (dance.Accompaniment != (bpm == 160 ? DanceRoutine.Rally : DanceRoutine.Twirl))
                     throw new InvalidOperationException("Tempo ignored at " + bpm);
                 dance.Start(new AudioFrame { Active = true, Bpm = bpm, Energy = 0.07 });
-                if (dance.Routine != DanceRoutine.Sway) throw new InvalidOperationException("New song retained the old dance");
+                if (dance.Accompaniment != DanceRoutine.Sway) throw new InvalidOperationException("New song retained the old accompaniment");
             }
         }
 
@@ -228,7 +255,7 @@ namespace Visualizer
             foreach (double gain in new[] { 1.0, 0.2 })
             {
                 var analyzer = new AudioAnalyzer(rate);
-                var show = new Performance { Mode = PerformanceMode.Vocals, Skill = 2 };
+                var show = new Performance { Mode = PerformanceMode.Guitar, Skill = 2 };
                 for (int i = 0; i < rate * 32; i++)
                 {
                     double t = i / (double)rate, age = t % 0.5;
@@ -256,11 +283,13 @@ namespace Visualizer
         private static void Rehearsal()
         {
             var show = new Performance { Mode = PerformanceMode.Vocals, Skill = 2 };
+            show.Rehearse(0);
+            var opening = show.Routine;
             for (int i = 0; i <= 28 * 30; i++)
             {
                 show.Rehearse(i / 30.0);
-                if (i >= show.ArrivalLength * 30 && i < 480 && (!show.Dancing || (int)show.Routine != i / 120))
-                    throw new InvalidOperationException("Rehearsal missed a dance at " + i);
+                if (i >= show.ArrivalLength * 30 && i < 480 && (!show.Dancing || show.Routine != opening))
+                    throw new InvalidOperationException("Rehearsal cut a dance short at " + i);
             }
             if (show.State != Act.Empty) throw new InvalidOperationException("Rehearsal did not leave the stage");
         }

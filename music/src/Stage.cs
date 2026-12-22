@@ -32,6 +32,14 @@ namespace Visualizer
             Array.Clear(pixels, 0, pixels.Length);
             UpdateLights(show);
             UpdateCrowdWave(show, idol);
+            // The cameras share screen coordinates with the mixer. Moving
+            // the overlay must never reverse the set or its neon lettering.
+            if (Venue == SpecialStages.Podcast)
+            {
+                Podcast(show, idol, RequestState.RoomCenter(position));
+                MixerKeys(show);
+                return Finish();
+            }
             int accent = Idol.Fabrics[idol.Fabric];
             switch (Venue)
             {

@@ -106,7 +106,9 @@ namespace Visualizer
             using (var stage = new Stage())
             for (var role = PerformanceMode.Vocals; (int)role <= InstrumentModels.PartCount; role++)
             {
-                var show = new Performance { Mode = role, Skill = 6 };
+                // Use a normal-speed vocal drawing as the control. Pocket
+                // Step intentionally moves inside a single body frame.
+                var show = new Performance { Mode = role, Skill = 6, DanceStyle = (int)DanceRoutine.Twirl + 1 };
                 show.Update(0, Music(0), MediaFrame.Empty);
                 show.Update(show.ArrivalLength, Music(2 * show.ArrivalLength), MediaFrame.Empty);
                 bool fast = role == PerformanceMode.Guitar || role == PerformanceMode.Drums ||

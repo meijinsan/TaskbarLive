@@ -105,7 +105,7 @@ namespace Visualizer
             nameLabel = null;
         }
 
-        private void ChatText(int x, int y, string text, int ink, int right)
+        private void ChatText(int x, int y, string text, int ink, int right, int top = 25, int bottom = 81)
         {
             foreach (char ch in text)
             {
@@ -116,7 +116,7 @@ namespace Visualizer
                 if (index >= 0)
                 for (int j = 0; j < 5; j++)
                 {
-                    if (y + j < 25 || y + j >= 81) continue;
+                    if (y + j < top || y + j >= bottom) continue;
                     int bits = wide == null ? ChatFont[index][j] - '0' : wide[j];
                     for (int k = 0; k < w; k++)
                         if ((bits & (1 << (w - k - 1))) != 0) Dot(x + k, y + j, ink);

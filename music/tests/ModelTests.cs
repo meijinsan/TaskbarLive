@@ -306,6 +306,40 @@ namespace Visualizer
                 room.Controls["hex"].Text = "#34D5EC";
                 ((Button)room.Controls["applyColor"]).PerformClick();
                 Shot(room, "LightstickEdit");
+                var c = room.Controls;
+                Action<string> click = key => ((Button)c[key]).PerformClick();
+                Action<string, int> select = (key, index) => {
+                    click(key);
+                    var choices = c[key].ContextMenuStrip;
+                    Check(choices.Items[index].Enabled, "disabled " + key);
+                    choices.Items[index].PerformClick();
+                    choices.Close();
+                };
+                select("role", (int)PerformanceMode.DualLightsticks);
+                var performer = room.Draft.Idols[1];
+                int cloth = performer.Fabric;
+                Check(c["secondLightColor"].Visible && !c["dance"].Visible, "missing Stick 2 control");
+                click("secondLightColor");
+                Check(c["hex"].Text == "#" + Idol.Fabrics[cloth].ToString("X6"), "wrong second light default");
+                c["hex"].Text = "#FEA125";
+                click("cancelColor");
+                Check(performer.SecondLightColor == -1, "second light preview leaked");
+                click("secondLightColor");
+                c["hex"].Text = "#FEA125";
+                click("applyColor");
+                Shot(room, "SecondLightEdit");
+                Check(performer.Fabric == cloth && Idol.Fabrics[performer.SecondLightColor] == 0xfea125 &&
+                    Idol.Fabrics[performer.InstrumentColor] == 0x34d5ec, "lightstick dyes linked");
+                click("secondLightColor");
+                click("defaultColor");
+                Check(c["hex"].Text == "#" + Idol.Fabrics[cloth].ToString("X6"), "reset missed outfit");
+                click("cancelColor");
+                select("role", (int)PerformanceMode.Vocals);
+                Check(!c["secondLightColor"].Visible && c["dance"].Visible, "Stick 2 blocked Dance");
+                select("dance", (int)DanceRoutine.PocketStep + 1);
+                Check(c["dance"].Text == "Pocket Step", "missing pocket steps");
+                Shot(room, "PocketStepEdit");
+                select("role", (int)PerformanceMode.Lightstick);
                 ((Button)room.Controls["lookbook"]).PerformClick();
                 ((Button)room.Controls["prismLooks"]).PerformClick();
                 ((Button)room.Controls["look32"]).PerformClick();
@@ -315,6 +349,8 @@ namespace Visualizer
                     "save dropped Prism look");
                 Check(room.Draft.Roles[1] == PerformanceMode.Lightstick &&
                     Idol.Fabrics[room.Draft.Idols[1].InstrumentColor] == 0x34d5ec, "lost lightstick or wave color");
+                Check(Idol.Fabrics[room.Draft.Idols[1].SecondLightColor] == 0xfea125 &&
+                    room.Draft.Idols[1].Dance == (int)DanceRoutine.PocketStep + 1, "lost Stick 2 or dance selection");
                 Check(room.Draft.Idols[1].Model(guitar) == 2 && room.DialogResult == DialogResult.OK, "save dropped model");
             }
             Console.WriteLine("PASS  Model previews, confirmation, unlocks, shared choices, Encore, Remix, Noir, Prism, save and cancel");
