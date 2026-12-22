@@ -2,7 +2,7 @@
 
 A pixel concert above your Windows taskbar. Play music and a tiny idol steps onto a street corner to perform. Build a five-member band, pick their parts and take the show all the way to an arena.
 
-**[Download Taskbar Live 1.0.1 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive.exe)** · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.0.1) · [Player guide](docs/Guide.md)
+**[Download Taskbar Live 1.1.0 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.1.0/TaskbarLive.exe)** · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.1.0) · [Player guide](docs/Guide.md)
 
 [![Download the 60-second Taskbar Live trailer in 1080p](docs/taskbar-live-trailer.png)](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-1.0-Emily-Pixel.mp4)
 
@@ -29,9 +29,9 @@ You can earn fans on YouTube without installing anything else. The helper can ad
 
 If you built the regular edition from source, skip to **Connect your browser**. For the standalone download, set up these files once.
 
-1. Extract the [1.0.1 source files](https://github.com/meijinsan/TaskbarLive/archive/refs/tags/v1.0.1.zip). Copy the whole `music\browser` folder next to `TaskbarLive.exe`.
-2. Save [TaskbarLive.YouTube.exe](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive.YouTube.exe) inside `browser\host`, next to the two JSON files.
-3. For Firefox, also save [TaskbarLive-Firefox.xpi](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-Firefox.xpi) directly inside `browser`.
+1. Extract the [1.1.0 source files](https://github.com/meijinsan/TaskbarLive/archive/refs/tags/v1.1.0.zip). Copy the whole `music\browser` folder next to `TaskbarLive.exe`.
+2. Save [TaskbarLive.YouTube.exe](https://github.com/meijinsan/TaskbarLive/releases/download/v1.1.0/TaskbarLive.YouTube.exe) inside `browser\host`, next to the two JSON files.
+3. For Firefox, also save [TaskbarLive-Firefox.xpi](https://github.com/meijinsan/TaskbarLive/releases/download/v1.1.0/TaskbarLive-Firefox.xpi) directly inside `browser`.
 
 ### Connect your browser
 
