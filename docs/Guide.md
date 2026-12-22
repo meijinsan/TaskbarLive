@@ -1,4 +1,4 @@
-# Taskbar Live 1.1.0 player guide
+# Taskbar Live 1.2.0 player guide
 
 You start with Mira, a microphone and a street corner. Listen to music to grow your audience, then spend Fan Points to teach the group new parts, change its look or bring more performers onstage.
 
