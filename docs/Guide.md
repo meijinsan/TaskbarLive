@@ -68,7 +68,7 @@ Raise **Performance** in **Backstage → Stats**. Every member can use the unloc
 | ---: | ---: | --- | --- |
 | 0 | Free | Microphone | Sway, Pop |
 | 1 | 500 FP | Electric guitar, tambourine, cowbell, lightstick | Twirl, Sweet |
-| 2 | 2,500 FP | Bass guitar, acoustic guitar, maracas | Rally, Waltz, Prism, Cascade |
+| 2 | 2,500 FP | Bass guitar, acoustic guitar, maracas, dual lightsticks | Rally, Waltz, Prism, Cascade |
 | 3 | 12,500 FP | Keytar, banjo, trumpet | Locking |
 | 4 | 30,000 FP | Drums, DJ decks, flute | House |
 | 5 | 50,000 FP | Keyboard, saxophone, trombone | Cheer |
@@ -78,7 +78,13 @@ In **Lineup**, choose an idol and set **Instrument**. With **Microphone**, pick 
 
 Only the original idol can use **Instrument → Auto**. She can switch among the microphone, electric guitar, bass, keytar and drums as you unlock them. Vocal and instrument detection are estimates from the combined sound. Dense arrangements or other apps can confuse them. Choose a specific part to keep it for the whole show.
 
-Try **Lightstick** and choose a color beside **Finish**. During an eight-beat solo, the leader sends her color through the crowd. Solos follow the choreography and can happen even when the recording has no solo.
+Choose **Right hand** or **Left hand** beside **Stance**, then **Save lineup**. Each idol uses the selected hand to bow the violin and to pick electric guitar, bass, acoustic guitar and banjo. New idols and older saves start right-handed, with the neck pointing to the audience’s right.
+
+Watch the guitarists shift their hips, lift the neck upright, spin and swing the instrument around their backs. Electric guitarists and bassists plant a boot on a small amp for the lift. Drummers twirl one stick at a time and raise both arms for a crash.
+
+Try **Lightstick** and choose a color beside **Finish**. During an eight-beat solo, the leader sweeps her light from side to side. The crowd follows her arms as her color travels through the stands. Solos follow the choreography and can happen even when the recording has no solo.
+
+Choose **Dual lightsticks** for a 32-beat wotagei routine with side swings, diagonal points, rising cuts and overhead circles. The color beside **Finish** sets the first light and the crowd wave. The second light matches **Outfit**. Set **Sync** on for matching moves or turn it off to stagger the dancers.
 
 ### Instrument models
 
@@ -91,6 +97,8 @@ Open **Models** below the idol preview. Each part has a starter model and two up
 ![An idol wearing a personal outfit with controls for hair, colors, clothes and equipment](taskbar-live-wardrobe.png)
 
 Haircuts, skin tones and eye colors are available from the start. Open **Lookbook** and try **Use hair** even if the clothes are locked. **Style** levels 1, 2 and 3 cost 500, 5,000 and 35,000 FP respectively. They unlock more clothes, accessories and the Stardust, Rose parade and Aurora group costumes.
+
+Open **Lineup → Edit idol → Lookbook → Kao** to try five stage outfits on your current idol. At **Style 3**, choose **Use clothes** to wear Ruby Tails, Lace Waltz, Night Bloom, Red Cadet or Ivory Cavalier. Your idol keeps their haircut and colors for hair, skin and eyes. The **Top** and **Bottom** menus also let you mix individual pieces and dye them separately.
 
 Click a color to open **Color Studio**. Choose a shade or enter RGB values or a six-digit hex code. Set the **Outfit** color first because it resets individual dyes. Then tint each piece. **Apply color** returns to the editor. Finish with **Save lineup**.
 
@@ -106,7 +114,7 @@ Save the matching lineup size, then open **Backstage → Stages → Specials** a
 | ---: | --- | --- |
 | 1 | Studio Session | Use the mixer keys for playback. The side monitor shows simulated fan chat. |
 | 2 | Velvet Jazz Bar | Swap the singer and pianist in Lineup. Hover over the tables for playback bubbles. |
-| 3 | Three Islands | Watch the trio wave as the platforms move between islands. |
+| 3 | Three Islands | Watch the trio walk the catwalks and wave as they trade platforms. |
 | 4 | Star Terrace | Look for the backup dancers on the side platforms. |
 | 5 | Budokan Orbit | Watch the stage rotate to the beat and the whole group come forward for the bow. |
 

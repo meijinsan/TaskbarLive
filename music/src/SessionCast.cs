@@ -45,7 +45,7 @@ namespace Visualizer
             double sway = Math.Sin(beat * Math.PI * .5) * playing;
             double walk = Math.Sin((Math.Abs(target - x) + stairs * 44) * Math.PI / 19);
             int waist = floor - 24 - Round((piano ? -1 : 13) * sit + Math.Abs(walk) * 2);
-            int chest = x + Round(sway * 2 - bow * 5 - (piano ? 5 * sit : 0) - 5 * cans.Lean);
+            int chest = x + Round(sway * 2 - bow * 5 - (piano ? 7 * sit : 0) - 5 * cans.Lean);
             int shoulder = waist - 12 + Round(5 * bow + playing * Math.Sin(beat * Math.PI) * .9);
             int hx = chest - 1 + Round(sway - 3 * bow + 2 * turn), hy = shoulder - 10 + Round(8 * bow);
             hy += Round(3 * cans.Dip) + greeting.Nod;
@@ -68,6 +68,7 @@ namespace Visualizer
             if ((star.Traits & 2) != 0)
                 HorseTail(x, waist, drift, 1, hair, HairShine(star, hair, .5));
             if (wornCostume != 0) Train(x, waist, drift, beat, playing > .5);
+            else if (Idol.IsKao(hem)) KaoTails(hem, x, waist, skirt, drift, sit);
             else if (top == 10 || hem == 11) Cape(top == 10 ? cloth : skirt, x, waist, drift, top == 10);
 
             for (int leg = -1; leg <= 1; leg += 2)
@@ -97,6 +98,7 @@ namespace Visualizer
             }
             var motion = new HemMotion(.36 * sway + .22 * walk, Round(4 * walk), 0, drift,
                 piano ? -sit : sit);
+            if (piano) JazzHand(show, -1, x, chest, shoulder, waist, sit, Mix(cloth, Ink, .2), skin);
             if (wornCostume == 0)
                 Body(star, chest, shoulder, x, waist, cloth, skirt, skin, Mix(cloth, White, .56), motion);
             else Couture(chest, shoulder, x, waist, cloth, skin, motion);
@@ -105,7 +107,7 @@ namespace Visualizer
             sessionVoice.FollowSession(show, piano);
             if (piano)
             {
-                JazzHands(show, x, chest, shoulder, waist, sit, cloth, skin);
+                JazzHand(show, 1, x, chest, shoulder, waist, sit, cloth, skin);
                 Face(star, hx, hy, sessionVoice, bow, skin, hair, fabric, -1);
             }
             else

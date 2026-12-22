@@ -4,7 +4,7 @@ namespace Visualizer
 {
     internal sealed partial class Stage
     {
-        // The pivot is column 11 on the middle row. All eight bodies shear
+        // The pivot is column 11 on the middle row. All eight bodies rotate
         // around it with the same strings, bridge, pick and fretting hand.
         private static readonly string[][] ElectricBodies = {
             // Candy Pop. A heart with a pearl pickguard.
@@ -168,13 +168,13 @@ namespace Visualizer
             }
         };
 
-        private void AcousticBody(int x, int y, double slope, int model, InstrumentPaint p, int rim, int dark)
+        private void AcousticBody(int x, int y, int model, InstrumentPaint p, int rim, int dark)
         {
             int width = model == 1 ? 10 : model == 4 ? 14 : 12;
             int extra = model == 1 ? -1 : model == 4 ? 2 : 0;
             for (int k = -width; k < width; k++)
             {
-                int u = x + k, v = y + Round(k * slope);
+                int u = x + k, v = y;
                 int h = AcousticBouts[(k + width) * 12 / width] + extra;
                 int lower = h;
                 if (model == 2 && k < 0) lower = Math.Max(1, h - Math.Max(0, 10 + k) / 2 - 2);
@@ -203,20 +203,20 @@ namespace Visualizer
                 }
                 return;
             }
-            int hole = y - Round(3 * slope), size = model == 1 ? 3 : 4;
+            int hole = y, size = model == 1 ? 3 : 4;
             Oval(x - 3, hole, size, size, rim);
             Oval(x - 3, hole, size - 1, size - 1, Ink);
             if (model == 2)
             {
                 for (int i = 0; i < 3; i++)
                 {
-                    int px = x + 1 + 3 * i, py = y + Round((px - x) * slope) + 3 + i / 2;
+                    int px = x + 1 + 3 * i, py = y + 3 + i / 2;
                     Oval(px, py, 2, 1, p.Inlay(Rose));
                     Oval(px, py, 1, 2, p.Inlay(Rose));
                     Dot(px, py, White);
                 }
             }
-            if (model == 4) Bar(x, y + 3, x + 5, y + 6 + Round(5 * slope), dark, 1);
+            if (model == 4) Bar(x, y + 3, x + 5, y + 6, dark, 1);
         }
 
         private void BanjoPot(int x, int y, int model, InstrumentPaint p, int rim, int dark)

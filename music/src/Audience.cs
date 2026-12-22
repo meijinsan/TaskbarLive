@@ -150,12 +150,12 @@ namespace Visualizer
                 // Center the far wing's local X axis points the other way.
                 int distance = Math.Abs(seat.X - (W / 2 - 1 + (alignment == 1 ? 0 : CenterShift)));
                 double crest, answer = call.Response(distance, alignment == 1, out crest);
+                double direction = right ? -call.Sweep : call.Sweep;
                 if (lit && call.Power > 0)
                 {
-                    double follow = .42 * call.Power + .58 * answer;
-                    double direction = right ? -call.Sweep : call.Sweep;
-                    dx += (direction * length * .72 - dx) * follow;
-                    dy += (length * (1 - .27 * direction * direction) - dy) * follow;
+                    double follow = call.Follow;
+                    dx += (direction * length * (.72 + .25 * call.Blend) - dx) * follow;
+                    dy += (length * (1 - (.27 + .34 * call.Blend) * direction * direction) - dy) * follow;
                     reach += 4 * answer + 6 * crest;
                     swing += 3 * direction * follow;
                     jump += 3 * crest;
@@ -192,6 +192,13 @@ namespace Visualizer
                     dy = Math.Min(dy, 8 + 2 * depth);
                 }
                 int drift = rail ? 8 : 35 + seed % 48;
+                // Even the first five fans can join the call with bare hands.
+                if (call.Strength > 0)
+                {
+                    wave += (direction * 2 - wave) * call.Strength;
+                    swing += (5 + depth) * direction * call.Strength;
+                    reach += call.Strength * (6 - 2 * Math.Abs(direction));
+                }
                 int x = home + Round(wave * (depth + 1) - travel * drift);
                 int baseline = rail ? 118 + depth * 7 + seed % 3 : row == 0 ? 99 + seed % 7 :
                     row == 1 ? 107 + seed % 5 : 111 + seed % 4 + Math.Min(7, Fans / 5);
@@ -214,6 +221,7 @@ namespace Visualizer
                 // Unlit fans fold their fists behind their shoulders when
                 // the music fades. They can still raise them for applause.
                 double tuck = lit ? 0 : excited ? (1 - cheer) * (1 - motion) : 1 - reaction.Fist;
+                tuck *= 1 - call.Strength;
                 if (regular) tuck = Math.Max(tuck, Math.Min(1, rest * 3));
                 if (ticket >= 0)
                 {

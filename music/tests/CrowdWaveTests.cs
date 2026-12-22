@@ -34,7 +34,7 @@ namespace Visualizer
             var lead = new Performance(choreographySeed: 28) { Skill = 6, Mode = PerformanceMode.Vocals };
             var group = new Roster { Count = 3, Order = new[] { 2, 0, 1, 3, 4 } };
             group.Roles[1] = PerformanceMode.Lightstick;
-            group.Roles[2] = PerformanceMode.Lightstick;
+            group.Roles[2] = PerformanceMode.DualLightsticks;
             var caller = group.Idols[1];
             caller.InstrumentColor = Idol.Fabrics.FromRgb(custom);
             group.Idols[2].InstrumentColor = Idol.Fabrics.FromRgb(0xff7031);
@@ -61,6 +61,12 @@ namespace Visualizer
             play(0);
             play(6);
             CheckCall(!lead.Soloing && !Band.Shows[2].Soloing, "premature solo");
+            play(8);
+            Draw(lead, group.Idols[0]);
+            CheckCall(call.Solo && call.Strength == 0, "crowd snapped to full reach on entry");
+            play(8.5);
+            Draw(lead, group.Idols[0]);
+            CheckCall(Math.Abs(call.Strength - .5) < .001, "missing crowd pickup");
             play(10.7);
             CheckCall(Band.Shows[2].LightstickSolo && !Band.Shows[0].Soloing &&
                 Math.Abs(Band.Shows[2].LightstickBeat - 2.7) < .001, "member or beat offset");
@@ -93,6 +99,9 @@ namespace Visualizer
             full = compare(2);
             CheckCall(CountHueChanges(full, 0, 355) == 0, "gave lightsticks to debut fans");
             Fans = Crowd.Capacity;
+            play(15.5);
+            Draw(lead, group.Idols[0]);
+            CheckCall(Math.Abs(call.Strength - .5) < .001, "missing crowd release");
             play(16);
             full = compare(2);
             CheckCall(!call.Solo && CountHueChanges(full, 0, 355) == 0 && lead.DanceSolo, "dance handoff");
@@ -130,6 +139,13 @@ namespace Visualizer
             solo.Rehearse(5.9);
             Draw(solo, caller);
             CheckCall(call.Solo && call.Color == custom && call.Power == 1, "single preview");
+            solo = MotionAt(PerformanceMode.DualLightsticks, 9.5);
+            Draw(solo, caller);
+            CheckCall(call.Solo && call.Strength > .99 && Math.Abs(call.Sweep + 1.0 / 6) < .001 && call.Color == custom,
+                "fans missed the pickup before the double sweep");
+            solo = MotionAt(PerformanceMode.DualLightsticks, 10);
+            Draw(solo, caller);
+            CheckCall(call.Sweep == -1, "fans missed the left double sweep");
             Venue = SpecialStages.Studio;
             Draw(solo, caller);
             CheckCall(!call.Solo, "studio kept the lightstick role");

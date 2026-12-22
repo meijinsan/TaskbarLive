@@ -198,7 +198,7 @@ namespace Visualizer
             int dark = Mix(hair, Ink, 0.47), shine = HairShine(star, hair, 0.5);
             int shade = Mix(skin, 0x993c61, 0.37), eye = Idol.Eyes[star.Eye];
             var pose = show.Pose;
-            bool dance = show.Dancing && !show.PlayingInstrument;
+            bool dance = show.Dancing && !show.PlayingInstrument && islandWave == 0;
             if (dance) { front = pose.FacingFront; wink = pose.Wink; }
             int tilt = Round(3 * bow);
             int fx = front ? x : x + direction * 2, fy = y + tilt;

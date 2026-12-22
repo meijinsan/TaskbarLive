@@ -9,7 +9,9 @@ namespace Visualizer
         private struct CrowdWave
         {
             public int Color;
-            public double Beat, Sweep, Power;
+            public double Beat, Sweep, Power, Blend;
+            public double Strength { get { return Power * Blend; } }
+            public double Follow { get { return Power * (.42 + .58 * Blend); } }
             public bool Solo;
 
             public double Response(int distance, bool centered, out double crest)
@@ -48,22 +50,33 @@ namespace Visualizer
 
             call = default(CrowdWave);
             callOwner = show;
+            var rhythm = show;
             if (Band != null && Band.Count > 0)
             {
                 int leader = -1;
                 for (int slot = 0; slot < Band.Count; slot++)
                 {
                     var member = Band.Shows[slot];
-                    if (member.Part != PerformanceMode.Lightstick) continue;
+                    if (!Performance.UsesLightsticks(member.Part)) continue;
+                    if (leader < 0) rhythm = member;
                     if (leader < 0 || member.LightstickSolo) leader = slot;
                 }
                 if (leader < 0) return;
                 show = Band.Shows[leader];
                 idol = Band.Members[leader];
             }
-            if (show.Part != PerformanceMode.Lightstick) return;
+            if (!Performance.UsesLightsticks(show.Part)) return;
+            // Keep the usual leader's pulse under another member's solo.
+            // The fans can interpolate between the performer's drawings.
+            double beat = rhythm.Sound.Beats + rhythm.PhraseOffset;
+            var mark = new BatonMark(beat, show.LightstickBeat);
             call.Power = show.Motion;
-            call.Sweep = Math.Max(-1, Math.Min(1, LightstickSweep(show)));
+            call.Blend = mark.Blend;
+            double normal = rhythm.Part == PerformanceMode.DualLightsticks ? WotaPose.At(beat).Shift / 7 :
+                new BatonMark(beat, 0).Sweep;
+            double cue = show.Part == PerformanceMode.DualLightsticks ?
+                WotaPose.At(show.Sound.Beats + show.PhraseOffset).Shift / 6 : mark.Cue;
+            call.Sweep = Math.Max(-1, Math.Min(1, normal + (cue - normal) * mark.Blend));
             call.Color = LightstickColor(idol);
             call.Solo = show.LightstickSolo;
             call.Beat = show.LightstickBeat;

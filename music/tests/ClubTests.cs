@@ -178,6 +178,13 @@ namespace Visualizer
                     Check(room.Controls["item18"].Visible && room.Controls["item12"].Visible &&
                         room.Controls["item18"].AccessibleName == "Lightstick, Equipped", "lightstick page lost");
                     Shot(room, "Lightstick");
+                    click("item19");
+                    click("models");
+                    Check(modelPart == PerformanceMode.DualLightsticks && part == PerformanceMode.Lightstick &&
+                        equip.Enabled, "dual lightstick preview");
+                    equip.PerformClick();
+                    Check(part == PerformanceMode.DualLightsticks && !equip.Enabled, "dual lightstick assignment");
+                    Shot(room, "DualLights");
                     ((Button)room.Controls["auto"]).PerformClick();
                     Check(part == PerformanceMode.Auto && equip.Enabled, "automatic selection");
                     room.Close();
@@ -249,6 +256,14 @@ namespace Visualizer
                     choose("role", (int)PerformanceMode.Guitar);
                     Check(room.Controls["stance"].Enabled && room.Draft.Styles[1] == PlayingStyle.Auto, "stance followed the slot");
                     choose("stance", (int)PlayingStyle.Wide);
+                    var hand = room.Controls["handedness"];
+                    Check(hand.Visible, "missing handedness menu");
+                    foreach (Control other in room.Controls)
+                        if (other != hand && other.Visible)
+                            Check(!hand.Bounds.IntersectsWith(other.Bounds), "handedness overlaps " + other.Name);
+                    choose("handedness", 1);
+                    Check(room.Draft.Idols[1].LeftHanded && !roster.Idols[1].LeftHanded,
+                        "picking hand did not stay in the draft");
                     choose("finish", 1);
                     PaletteTests.Choose(room, "instrument", 0);
                     choose("accessory", 1);
@@ -305,7 +320,10 @@ namespace Visualizer
 
                     click("nextMember");
                     Check(name.Text == "Emi" && !room.Controls["stance"].Enabled, "next member did not refresh");
+                    Check(!hand.Enabled && hand.Text == "Right hand" && guitarist.LeftHanded,
+                        "picking hand did not follow the idol");
                     choose("role", (int)PerformanceMode.Bass);
+                    Check(hand.Enabled, "picking hand stayed disabled on bass");
                     choose("stance", (int)PlayingStyle.Sway);
                     click("nextMember");
                     Check(name.Text == "Mira" && room.Controls["stance"].Text == "Step", "lead lost her stance");
@@ -338,6 +356,39 @@ namespace Visualizer
                     Check(outfits.Save(), "save edited clothes");
                 }
                 outfits.Load(path + ".settings");
+#if DEV_BUILD
+                using (var room = new LineupEditor(outfits.Group, Progress.LoadProfile(String.Empty)))
+                {
+                    room.Show();
+                    ((Button)room.Controls["member0"]).PerformClick();
+                    ((Button)room.Controls["role"]).PerformClick();
+                    var parts = room.Controls["role"].ContextMenuStrip;
+                    parts.Items[(int)PerformanceMode.Violin].PerformClick();
+                    parts.Close();
+                    var hand = (Button)room.Controls["handedness"];
+                    Check(hand.Enabled && hand.Text == "Left hand", "violin lost the saved picking hand");
+                    hand.PerformClick();
+                    hand.ContextMenuStrip.Items[0].PerformClick();
+                    hand.ContextMenuStrip.Close();
+                    Check(!room.Draft.Idols[1].LeftHanded && outfits.Group.Idols[1].LeftHanded,
+                        "violin bow hand did not update independently");
+                    Shot(room, "ViolinEdit");
+                    var member = room.Draft.Idols[1];
+                    int hair = member.Hair, cut = member.Style;
+                    ((Button)room.Controls["lookbook"]).PerformClick();
+                    ((Button)room.Controls["kaoLooks"]).PerformClick();
+                    ((Button)room.Controls["look39"]).PerformClick();
+                    Shot(room, "KaoLooks");
+                    ((Button)room.Controls["useClothes"]).PerformClick();
+                    Check(member.Outfit == Idol.RedCadet && member.Hat == 1 && member.Hair == hair &&
+                        member.Style == cut && member.PersonalOutfit, "Kao fitting changed haircut or lost beret");
+                    ((Button)room.Controls["lookbook"]).PerformClick();
+                    Check(room.Controls["look40"].Visible && !room.Controls["look35"].Visible,
+                        "reopened on wrong Kao page");
+                    ((Button)room.Controls["bookBack"]).PerformClick();
+                    ((Button)room.Controls["cancel"]).PerformClick();
+                }
+#endif
                 using (var room = new LineupEditor(outfits.Group, restored))
                 {
                     room.Show();

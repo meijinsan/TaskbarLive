@@ -13,7 +13,7 @@ namespace Visualizer
         public const int W = 640, H = 128, Center = 506, Deck = H - 26;
         private const int Ink = 0x100e29, White = 0xfffdfb, Ice = 0xbbfaff;
         private const int Aqua = 0x37edfe, Rose = 0xff518a, Gold = 0xffd56b;
-        private readonly int[] pixels = new int[W * H];
+        private int[] pixels = new int[W * H];
         private readonly Bitmap frame = new Bitmap(W, H, PixelFormat.Format32bppPArgb);
         private Bitmap compact;
         private Graphics resize;
@@ -58,6 +58,20 @@ namespace Visualizer
             {
                 double weight = 1 - (double)(u * u + v * v) / r2;
                 if (weight > 0) Light(x + u, y + v, color, amount * weight * weight);
+            }
+        }
+
+        private void Limb(int x, int y, int x2, int y2, int ink, int radius)
+        {
+            // Trim the square brush corners at shoulders, elbows and cuffs.
+            int steps = Math.Max(1, Math.Max(Math.Abs(x2 - x), Math.Abs(y2 - y)));
+            for (int i = 0; i <= steps; i++)
+            {
+                int u = x + Round((x2 - x) * (double)i / steps);
+                int v = y + Round((y2 - y) * (double)i / steps);
+                int d = 2 * radius + 1;
+                Box(u - radius + 1, v - radius, d - 2, d, ink);
+                Box(u - radius, v - radius + 1, d, d - 2, ink);
             }
         }
 

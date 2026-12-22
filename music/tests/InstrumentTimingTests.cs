@@ -110,7 +110,8 @@ namespace Visualizer
                 show.Update(0, Music(0), MediaFrame.Empty);
                 show.Update(show.ArrivalLength, Music(2 * show.ArrivalLength), MediaFrame.Empty);
                 bool fast = role == PerformanceMode.Guitar || role == PerformanceMode.Drums ||
-                    role == PerformanceMode.Acoustic || role == PerformanceMode.Banjo;
+                    role == PerformanceMode.Acoustic || role == PerformanceMode.Banjo ||
+                    role == PerformanceMode.DualLightsticks;
                 foreach (int beat in new[] { 6, 8 })
                 {
                     // Freeze the body drawing and wall clock. Only the hands

@@ -8,7 +8,7 @@ namespace Visualizer
         {
             using (var stage = new Stage { Venue = SpecialStages.Islands, Band = new Lineup() })
                 stage.CheckIslandWaves();
-            Console.WriteLine("PASS  Three Islands crossing cadence, paused decks and wave gestures for every part");
+            Console.WriteLine("PASS  Three Islands planted steps, paused crossings and wave gestures for every part");
         }
     }
 
@@ -16,6 +16,29 @@ namespace Visualizer
     {
         internal void CheckIslandWaves()
         {
+            // Test both feet at two depths. The planted shoe should stay
+            // over the same runway pixel while the other clears the floor.
+            for (int dock = 0; dock < 3; dock++)
+            for (int index = 0; index < 2; index++)
+            {
+                int steps = dock == 2 ? 10 : 8, dx = dock == 2 ? -2 * SplitSpace : SplitSpace;
+                int dy = dock == 2 ? 0 : (dock == 0 ? -1 : 1) * (SplitFloor - SplitRear);
+                bool leftPlanted = (index == 0) == (dx < 0);
+                foreach (double fraction in new[] { .25, .75 })
+                {
+                    double t = (index + fraction) / steps;
+                    double size = .58 + .28 * (dock == 2 ? 1 : dock == 0 ? 1 - t : t);
+                    var stride = IslandStride(dock, t, size);
+                    var support = leftPlanted ? stride.Left : stride.Right;
+                    var swing = leftPlanted ? stride.Right : stride.Left;
+                    double position = Round(t * dx) + support.X * size;
+                    double runway = support.Y + (swing.X - support.X) * (double)dy / dx;
+                    if (stride.Crossing != Math.Sign(dx) || support.Y != stride.Floor ||
+                        Math.Abs(position - (index + .5) * dx / steps) > .5 || runway - swing.Y < 3)
+                        throw new InvalidOperationException("Sliding or missing step from island " + dock);
+                }
+            }
+
             for (int tick = 0; tick <= 96 * 4; tick++)
             {
                 double beat = tick / 4.0;
@@ -51,7 +74,8 @@ namespace Visualizer
                 islandSweep = 1;
                 CapturePerformer(actor, group.Idols[1], 0);
                 islandWave = 0;
-                int side = role == PerformanceMode.Vocals || role == PerformanceMode.Keytar ? -1 : 1;
+                int side = role == PerformanceMode.Vocals || role == PerformanceMode.Keytar ||
+                    Performance.UsesHandedness(role) ? -1 : 1;
                 int changed = 0;
                 for (int y = 0; y < Above - 45; y++)
                 for (int x = 10; x < 36; x++)

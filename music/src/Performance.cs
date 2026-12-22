@@ -7,7 +7,7 @@ namespace Visualizer
     // The first three values are stored in existing profiles.
     internal enum PerformanceMode { Auto, Vocals, Guitar, Bass, Keytar, Drums, Piano, Violin,
         Tambourine, Acoustic, Banjo, DJ, Saxophone, Harp,
-        Cowbell, Maracas, Trumpet, Flute, Trombone, Accordion, Lightstick }
+        Cowbell, Maracas, Trumpet, Flute, Trombone, Accordion, Lightstick, DualLightsticks }
 
     // The audio clock choreographs the dance. The monotonic wall clock still runs
     // during a pause, a device change, or a completely silent curtain call.
@@ -77,7 +77,7 @@ namespace Visualizer
         private Choreography dance;
         internal SoloSchedule Solos = new SoloSchedule();
         internal bool FastPart { get { return Part == PerformanceMode.Guitar || Part == PerformanceMode.Drums ||
-            Part == PerformanceMode.Acoustic || Part == PerformanceMode.Banjo; } }
+            Part == PerformanceMode.Acoustic || Part == PerformanceMode.Banjo || Part == PerformanceMode.DualLightsticks; } }
         public int DanceStyle { get; set; }
         internal int RelayOrder { get; set; }
         // Keep both hands free throughout a pinned routine, even when
@@ -88,12 +88,27 @@ namespace Visualizer
                 (DanceStyle == (int)DanceRoutine.Prism + 1 || DanceStyle == (int)DanceRoutine.Cascade + 1) &&
                 DanceStyles.Level(DanceStyle) <= Skill; }
         }
-        public bool LightstickSolo { get { return Dancing && Part == PerformanceMode.Lightstick && Solos.IsTurn(this); } }
+        internal static bool UsesLightsticks(PerformanceMode part)
+        {
+            return part == PerformanceMode.Lightstick || part == PerformanceMode.DualLightsticks;
+        }
+        public bool LightstickSolo { get { return Dancing && UsesLightsticks(Part) && Solos.IsTurn(this); } }
         public double LightstickBeat { get { return LightstickSolo ? Solos.LightstickBeat : 0; } }
         public bool Soloing { get { return LightstickSolo || (Dancing && FastPart && Solos.IsTurn(this)); } }
         public bool DanceSolo { get { return Dancing && !PlayingInstrument && Solos.IsDanceTurn(this); } }
         public int StrokeRate { get { return !Dancing || !FastPart ? 1 : Soloing ? 4 : 2; } }
         public StrokePose Stroke { get { return new StrokePose(Sound.Beats + PhraseOffset, StrokeRate); } }
+        // Keep the larger gestures on the exact drawings used by the notes.
+        // Fast parts have more frames per beat, including during a solo.
+        internal double GestureBeat
+        {
+            get
+            {
+                double beat = Sound.Beats + PhraseOffset;
+                int rate = StrokeRate;
+                return (Math.Floor(beat * rate) + .25 * (rate == 1 ? Pose.Frame : Stroke.Frame)) / rate;
+            }
+        }
         public DanceRoutine Routine { get { return PlayingInstrument ? dance.Routine : dance.ForStyle(DanceStyle); } }
         public double Energy { get { return Sound.Energy; } }
         public DancePose Pose
@@ -130,6 +145,17 @@ namespace Visualizer
         public double InstrumentMix { get; private set; }
         public bool PlayingInstrument { get { return Part >= PerformanceMode.Guitar; } }
         public bool PlayingGuitar { get { return Part == PerformanceMode.Guitar; } }
+        internal bool UsesAmp { get { return PlayingGuitar || Part == PerformanceMode.Bass; } }
+        internal bool HasFretboard { get { return GuitarFamily(Part); } }
+        private static bool GuitarFamily(PerformanceMode part)
+        {
+            return part == PerformanceMode.Guitar || part == PerformanceMode.Bass ||
+                part == PerformanceMode.Acoustic || part == PerformanceMode.Banjo;
+        }
+        internal static bool UsesHandedness(PerformanceMode part)
+        {
+            return GuitarFamily(part) || part == PerformanceMode.Violin;
+        }
         public double GuitarMix { get { return PlayingGuitar ? InstrumentMix : 0; } }
         public PerformanceMode Lead { get { return lead.Current; } }
         public bool WearingHeadset { get; private set; }

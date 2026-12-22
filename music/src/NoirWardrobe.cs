@@ -36,15 +36,17 @@ namespace Visualizer
             }
             int w = style == 28 ? 3 : 2;
             int coat = style == 26 ? c : dark;
-            Bar(x, y, ex, ey, Ink, w + 1);
-            Bar(ex, ey, tx, ty, Ink, w);
-            Bar(x, y, ex, ey, coat, w);
+            Limb(x, y, ex, ey, Ink, w + 1);
+            Limb(ex, ey, tx, ty, Ink, w);
+            Limb(x, y, ex, ey, coat, w);
             Bar(ex, ey, tx, ty, coat, w - 1);
             Bar(x - 1, y, ex - 1, ey, style == 26 ? light : c);
             if (style == 26)
             {
-                Bar(ex + 1, ey, tx + 1, ty, shade);
-                Box((ex + 2 * tx) / 3 - 1, (ey + 2 * ty) / 3, 3, 1, White);
+                bool across = Math.Abs(tx - ex) > Math.Abs(ty - ey);
+                int dx = across ? 0 : 1, dy = across ? 1 : 0;
+                Bar(ex + dx, ey + dy, tx + dx, ty + dy, Mix(c, Ink, .3));
+                Bar(ex - dx, ey - dy, tx - dx, ty - dy, light);
             }
             else
             {

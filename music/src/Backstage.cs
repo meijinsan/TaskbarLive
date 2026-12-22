@@ -256,8 +256,7 @@ namespace Visualizer
             else RefreshLook();
         }
 
-        // Band and Variety keep their original six slots each. The final
-        // page includes the seventh card for the crowd leader.
+        // Band and Variety keep six slots each. The last page includes both lightstick parts.
         private static int PartPage(int style) { return Math.Min(2, Math.Max(0, style) / 6); }
 
         private int First
@@ -470,6 +469,8 @@ namespace Visualizer
             bool dedicated = InstrumentTab && ManualOnly(selected);
             Detail(!ready ? "Requires " + choice.Stat + " Lv. " + choice.RequiredLevel +
                 (dedicated ? "   ·   Dedicated part only. Select it manually." : "   ·   Shared by all idols") :
+                InstrumentTab && PerformanceMode.Guitar + selected == PerformanceMode.DualLightsticks ?
+                    "Dance wotagei with two lights. Set their colors in Lineup beside Finish and Outfit." :
                 InstrumentTab && PerformanceMode.Guitar + selected == PerformanceMode.Lightstick ?
                     "Lead the crowd during solos. Set the wave color in Lineup beside Finish." :
                 dedicated ? "Dedicated part only. Select it manually here or in Lineup." :

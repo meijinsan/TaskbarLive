@@ -25,6 +25,11 @@ namespace Visualizer
         // group outfits. Both use the same draping, including on the stairs.
         private void Skirt(int style, int hip, int waist, int c, HemMotion motion)
         {
+            if (style == Idol.LaceWaltz)
+            {
+                LaceBustle(hip, waist, c, motion);
+                return;
+            }
             if (style >= 30)
             {
                 PrismSkirt(style, hip, waist, c, motion);

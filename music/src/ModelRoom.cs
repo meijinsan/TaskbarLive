@@ -166,7 +166,7 @@ namespace Visualizer
                 modelHint = "Unlock " + part + " at Performance " + Progress.Instrument(modelPart).RequiredLevel +
                     ". You can preview all five models here.";
             else if (!ready) modelHint = "Unlock " + InstrumentModels.Name(modelPart, parent) + " first to follow this branch.";
-            else if (owned && modelPart == PerformanceMode.Lightstick && Draft.Roles[Id] == modelPart)
+            else if (owned && Performance.UsesLightsticks(modelPart) && Draft.Roles[Id] == modelPart)
                 modelHint = "All five models use the color beside Finish for the crowd wave during solos.";
             else if (owned)
                 modelHint = Draft.Roles[Id] == modelPart ? "Each idol keeps a separate model for every instrument. Save lineup to keep edits." :
@@ -228,7 +228,10 @@ namespace Visualizer
             Pod(g, 150, 280, 117, Rgb(Idol.Fabrics[modelPreview.Fabric]), true);
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(stage.PortraitFrame(moving, modelPreview), new Rectangle(-15, 40, 336, 255),
+            // Leave room for the bass headstock and the conductor's widest arc.
+            bool wide = modelPart == PerformanceMode.Bass || Performance.UsesLightsticks(modelPart);
+            Rectangle bounds = wide ? new Rectangle(0, 66, 301, 228) : new Rectangle(-15, 40, 336, 255);
+            g.DrawImage(stage.PortraitFrame(moving, modelPreview), bounds,
                 new Rectangle(Stage.Center - 56, Stage.Deck - 80, 112, 85), GraphicsUnit.Pixel);
         }
 
@@ -250,12 +253,13 @@ namespace Visualizer
             if (modelPart == PerformanceMode.Vocals)
                 g.DrawImage(stage.MicSample(model), new Rectangle(9, 35, 168, 120),
                     new Rectangle(Stage.Center - 14, 47, 28, 20), GraphicsUnit.Pixel);
-            else if (modelPart == PerformanceMode.Lightstick)
+            else if (Performance.UsesLightsticks(modelPart))
                 g.DrawImage(stage.PortraitFrame(still, model), new Rectangle(4, 33, 178, 124),
                     new Rectangle(Stage.Center - 56, Stage.Deck - 76, 112, 78), GraphicsUnit.Pixel);
             else
             {
                 int left = modelPart == PerformanceMode.Bass || modelPart == PerformanceMode.Trombone ? 54 : 48;
+                if (Performance.UsesHandedness(modelPart) && !model.LeftHanded) left = 89 - left;
                 g.DrawImage(stage.PortraitFrame(still, model), new Rectangle(4, 33, 178, 124),
                     new Rectangle(Stage.Center - left, 41, 89, 62), GraphicsUnit.Pixel);
             }

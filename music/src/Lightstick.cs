@@ -13,80 +13,102 @@ namespace Visualizer
             return member.InstrumentColor < 0 ? DefaultLightstick : Idol.Fabrics[member.InstrumentColor];
         }
 
-        // Shared with the fans. Alternate left and right, hold the light
-        // upright at the crest of the wave, then bring it back down.
-        private static double ConductorSweep(double beat)
+        // Keep the member's own rhythm running under the group cue. The
+        // first and last counts ease both arms and the torso into position.
+        internal struct BatonMark
         {
-            if (beat < 5) return -Math.Cos(beat * Math.PI);
-            if (beat < 6) return 1 - Performance.Ease((beat - 5) * 2);
-            return -Performance.Ease(beat - 6);
-        }
-
-        private static double BatonBeat(Performance player)
-        {
-            var pose = player.Pose;
-            return (player.LightstickSolo ? Math.Floor(player.LightstickBeat) : pose.Count) + .25 * pose.Frame;
-        }
-
-        internal static double LightstickSweep(Performance player)
-        {
-            if (!player.Dancing) return 0;
-            double beat = BatonBeat(player);
-            return player.LightstickSolo ? ConductorSweep(beat) :
-                (new BatonMark(beat, false).Angle + .21) / .78;
-        }
-
-        private struct BatonMark
-        {
+            public readonly double Beat, SoloBeat, Blend, Cue, Angle, Sweep;
             public readonly int X, Y;
-            public readonly double Angle;
 
-            public BatonMark(double beat, bool solo)
+            public static BatonMark At(Performance player)
             {
-                if (solo)
-                {
-                    double arc = ConductorSweep(beat);
-                    double settle = Performance.Ease((beat - 6.55) / 1.45);
-                    X = -16 + Round(4 * arc);
-                    Y = -19 + Round(5 * Math.Max(0, -arc) + 4 * settle);
-                    Angle = .89 * arc + .21 * settle;
-                }
-                else
-                {
-                    // Two brisk downbeats, then a slower reach to the rail.
-                    double arc = -Math.Cos(beat * Math.PI);
-                    double reach = Math.Max(0, -Math.Sin(beat * Math.PI / 2));
-                    X = -17 + Round(2 * arc - 3 * reach);
-                    Y = -8 + Round(3 * arc + 7 * reach);
-                    Angle = -.21 + .47 * arc - .78 * reach;
-                }
+                var pose = player.Pose;
+                double frame = .25 * pose.Frame;
+                return new BatonMark(pose.Count + frame,
+                    player.LightstickSolo ? Math.Floor(player.LightstickBeat) + frame : 0);
+            }
+
+            public BatonMark(double beat, double soloBeat)
+            {
+                Beat = beat;
+                SoloBeat = soloBeat;
+                Blend = Performance.Ease(Math.Min(soloBeat, 8 - soloBeat));
+                // Two full sweeps, with a brief hold on the left for the
+                // pickup and release. Match the trail to this same path.
+                double phase = Math.Max(0, Math.Min(1, (soloBeat - 1) / 6));
+                Cue = -Math.Cos(phase * 4 * Math.PI);
+
+                double arc = -Math.Cos(beat * Math.PI);
+                double reach = Math.Max(0, -Math.Sin(beat * Math.PI / 2));
+                double x = -17 + 2 * arc - 3 * reach, y = -8 + 3 * arc + 7 * reach;
+                double angle = -.21 + .47 * arc - .78 * reach;
+                X = Round(x + (-9 + 12 * Cue - x) * Blend);
+                Y = Round(y + (-19 + 4 * Cue * Cue - 6 * Cue - y) * Blend);
+                Angle = angle + (1.17 * Cue - angle) * Blend;
+                Sweep = (angle + .21) / .78 * (1 - Blend) + Cue * Blend;
             }
         }
 
         private void Conduct(Performance s, int x, int y, int cloth, int skin)
         {
-            bool solo = s.LightstickSolo;
-            var pose = s.Pose;
-            double beat = BatonBeat(s);
-            var mark = new BatonMark(beat, solo);
+            var mark = BatonMark.At(s);
+            double cue = mark.Cue, blend = mark.Blend;
             int gx = x + (s.Dancing ? mark.X : -11);
             int gy = y + (s.Dancing ? mark.Y : 12);
             int ex = x - (s.Dancing ? 14 : 10), ey = y + (gy - y) / 2 + 4;
+            ex += Round((x - 12 + cue - ex) * blend);
+            ey += Round((y - 13 + 9 * Math.Max(0, -cue) - ey) * blend);
             s.Joints.Place(Joint.LeftWrist, ref gx, ref gy);
             s.Joints.Place(Joint.Elbow, ref ex, ref ey);
             double angle = s.Joints.Slope(s.Dancing ? mark.Angle : -1.05);
             int model = instrumentOwner.Model(PerformanceMode.Lightstick);
             int color = LightstickColor(instrumentOwner);
+            int length = BatonLength(model);
+            if (blend > 0 && s.Motion > .8) BatonTrail(x, y, mark, color, length);
+            Arm(x - 4, y, ex, ey, gx, gy, cloth, skin);
+            DrawBaton(s, model, color, length, gx, gy, angle, blend, skin);
+            int trim = new InstrumentPaint(instrumentOwner, color).Trim(Ice);
+
+            // The other arm invites a response. Keep the light in view
+            // while this hand waves to the audience on Three Islands.
+            double up = !s.Dancing ? 0 : .5 - .5 * Math.Cos(mark.Beat * Math.PI / 2);
+            int palmX = x + Round(9 + 12 * up - 6 * up * up);
+            int palmY = y + 12 - Round(28 * up);
+            int elbow = x + 11 + Round(3 * up), bend = y + 6 - Round(13 * up);
+            palmX += Round((x + 16 + 6 * cue - palmX) * blend);
+            palmY += Round((y - 14 + 8 * cue * cue + 3 * cue - palmY) * blend);
+            elbow += Round((x + 12 + 3 * cue - elbow) * blend);
+            bend += Round((y - 6 + 4 * cue - bend) * blend);
+            s.Joints.Place(Joint.MicElbow, ref elbow, ref bend);
+            s.Joints.Place(Joint.RightWrist, ref palmX, ref palmY);
+            if (!PlayingArm(x, y, elbow, bend, palmX, palmY, cloth, skin)) return;
+            int tip = palmY + (palmY < y ? -3 : 2);
+            Bar(palmX, palmY, palmX + 2, tip, Ink, 2);
+            Bar(palmX, palmY, palmX + 2, tip, skin, 1);
+            Dot(palmX + 3, tip, Mix(skin, White, .5));
+            if (palmY < y)
+            {
+                Bar(palmX - 1, palmY, palmX - 2, palmY - 3, Ink, 1);
+                Bar(palmX - 1, palmY, palmX - 2, palmY - 3, skin);
+                Box(palmX - 2, palmY + 2, 4, 1, trim);
+            }
+        }
+
+        private static int BatonLength(int model)
+        {
+            return model == 1 || model == 2 ? 13 : 18;
+        }
+
+        private void DrawBaton(Performance s, int model, int color, int length, int gx, int gy,
+            double angle, double blend, int skin)
+        {
             var paint = new InstrumentPaint(instrumentOwner, color);
             int trim = paint.Trim(Ice), metal = paint.Inlay(Edge);
-            int length = model == 1 || model == 2 ? 13 : 18;
             double dx = Math.Sin(angle), dy = -Math.Cos(angle);
             int tx = gx + Round(length * dx), ty = gy + Round(length * dy);
-            if (solo && s.Motion > .8) BatonTrail(x, y, beat, color, length);
-            int pulse = s.Dancing && pose.Frame == 0 ? 1 : 0;
-            Glow(gx + Round(12 * dx), gy + Round(12 * dy), 8 + pulse + (solo ? 2 : 0),
+            int pulse = s.Dancing && s.Pose.Frame == 0 ? 1 : 0;
+            Glow(gx + Round(12 * dx), gy + Round(12 * dy), 8 + pulse + Round(2 * blend),
                 color, s.Dancing ? .67 + .18 * pulse : .3);
-            Arm(x - 4, y, ex, ey, gx, gy, cloth, skin);
             int a = gx + Round(6 * dx), b = gy + Round(6 * dy);
             int u = gx - Round(5 * dx), v = gy - Round(5 * dy);
             Bar(u, v, a, b, Ink, 2);
@@ -124,43 +146,22 @@ namespace Visualizer
             FinishDetail(u, v, paint);
             Box(gx - 2, gy - 1, 5, 3, skin);
             Box(gx - 2, gy - 2, 2, 2, skin);
-            if (pulse != 0 && solo) Spark(tx - 4, ty - 2, 2, White);
-
-            // The other arm invites a response. Keep the light in view
-            // while this hand waves to the audience on Three Islands.
-            double up = !s.Dancing ? 0 : solo ? .8 - .2 * ConductorSweep(beat) :
-                .5 - .5 * Math.Cos(beat * Math.PI / 2);
-            int palmX = x + Round(9 + 12 * up - 6 * up * up);
-            int palmY = y + 12 - Round(28 * up);
-            int elbow = x + 11 + Round(3 * up), bend = y + 6 - Round(13 * up);
-            s.Joints.Place(Joint.MicElbow, ref elbow, ref bend);
-            s.Joints.Place(Joint.RightWrist, ref palmX, ref palmY);
-            if (!PlayingArm(x, y, elbow, bend, palmX, palmY, cloth, skin)) return;
-            int tip = palmY + (palmY < y ? -3 : 2);
-            Bar(palmX, palmY, palmX + 2, tip, Ink, 2);
-            Bar(palmX, palmY, palmX + 2, tip, skin, 1);
-            Dot(palmX + 3, tip, Mix(skin, White, .5));
-            if (palmY < y)
-            {
-                Bar(palmX - 1, palmY, palmX - 2, palmY - 3, Ink, 1);
-                Bar(palmX - 1, palmY, palmX - 2, palmY - 3, skin);
-                Box(palmX - 2, palmY + 2, 4, 1, trim);
-            }
+            if (pulse != 0 && blend > .5) Spark(tx - 4, ty - 2, 2, White);
         }
 
         // Sample the last half-beat from the same path as the hand. This
         // makes the trail independent of frame rate and repaint frequency.
-        private void BatonTrail(int x, int y, double beat, int color, int length)
+        private void BatonTrail(int x, int y, BatonMark current, int color, int length)
         {
-            for (int i = 0; i < 17 && i < beat * 32; i++)
+            for (int i = 0; i < 17 && i < current.SoloBeat * 32; i++)
             {
-                var mark = new BatonMark(beat - i / 32.0, true);
+                var mark = new BatonMark(current.Beat - i / 32.0, current.SoloBeat - i / 32.0);
                 int u = x + mark.X + Round(length * Math.Sin(mark.Angle));
                 int v = y + mark.Y - Round(length * Math.Cos(mark.Angle));
-                double glow = 1 - i / 17.0;
+                double glow = (1 - i / 17.0) * current.Blend;
                 Glow(u, v, 4, color, .48 * glow);
                 Light(u, v, White, .7 * glow);
-                if (i == 11) Spark(u - 1, v - 2, 1, Mix(color, White, .45));
+                if (i == 11 && current.Blend > .5) Spark(u - 1, v - 2, 1, Mix(color, White, .45));
             }
         }
 

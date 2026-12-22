@@ -46,6 +46,7 @@ namespace Visualizer
                 ProgressTests.Run();
                 ModelTests.Run();
                 using (var stage = new Stage()) stage.CheckKeyboardArt();
+                using (var stage = new Stage()) stage.CheckStageMotion();
                 SpecialStageTests.Run();
                 HeadphoneTests.Run();
                 IslandWaveTests.Run();

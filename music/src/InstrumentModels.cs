@@ -6,7 +6,7 @@ namespace Visualizer
     // with the part. Each starter branch leads to its own second model.
     internal static class InstrumentModels
     {
-        public const int Count = 5, PartCount = (int)PerformanceMode.Lightstick;
+        public const int Count = 5, PartCount = (int)PerformanceMode.DualLightsticks;
         private static readonly string[,] Names = {
             { "Stage mic", "Heart Pop", "Angel Wing", "Vintage Radio", "Volt Star" },
             { "Studio guitar", "Candy Pop", "Shooting Comet", "Midnight Hollow", "Thunder V" },
@@ -27,7 +27,8 @@ namespace Visualizer
             { "Silver flute", "Bamboo", "Ivy bloom", "Night blade", "Double pipe" },
             { "Tenor slide", "Pennant", "Royal parade", "Bass slide", "Dragon" },
             { "Piano box", "Sweetheart", "Garden waltz", "Speaker stack", "Overdrive" },
-            { "Glow baton", "Heart beam", "Nova star", "Pulse blade", "Twin prism" }
+            { "Glow baton", "Heart beam", "Nova star", "Pulse blade", "Twin prism" },
+            { "Glow pair", "Heart duet", "Twin stars", "Cross blades", "Prism fans" }
         };
 
         public static string Name(PerformanceMode part, int model) { return Names[(int)part - 1, model]; }

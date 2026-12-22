@@ -61,7 +61,7 @@ namespace Visualizer
 
         private static bool Eligible(Performance member, bool dance)
         {
-            return dance ? !member.PlayingInstrument : member.FastPart || member.Part == PerformanceMode.Lightstick;
+            return dance ? !member.PlayingInstrument : member.FastPart || Performance.UsesLightsticks(member.Part);
         }
 
         private static Performance Select(Performance[] byId, int count, int pass, bool dance)
@@ -84,7 +84,7 @@ namespace Visualizer
             // A very fast track can stretch the instrumental fill to ten
             // beats. Yield its tail when a singer takes the floor.
             if (danceWindow && dancer != null && !dancer.PlayingInstrument) return false;
-            bool active = member.Part == PerformanceMode.Lightstick ? lightstickWindow : open;
+            bool active = Performance.UsesLightsticks(member.Part) ? lightstickWindow : open;
             return active && (player == null || player == member);
         }
     }

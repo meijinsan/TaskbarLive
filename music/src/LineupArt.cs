@@ -120,6 +120,8 @@ namespace Visualizer
                     "Select an idol to edit. Use the arrows below to swap positions.";
                 if (Editing && Draft.Roles[Id] == PerformanceMode.Lightstick)
                     hint = "Choose a color beside Finish. During her solo, a wave of that color crosses the crowd.";
+                if (Editing && Draft.Roles[Id] == PerformanceMode.DualLightsticks)
+                    hint = "Wotagei uses two lights. Pick their colors beside Finish and Outfit.";
                 if (Editing && Draft.Roles[Id] <= PerformanceMode.Vocals)
                 {
                     if (Star.Dance == (int)DanceRoutine.Prism + 1)

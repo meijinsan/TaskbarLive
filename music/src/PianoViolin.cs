@@ -112,8 +112,11 @@ namespace Visualizer
                 wrist += Round((x + side * 8 - wrist) * (1 - reach));
                 v += Round((y + 13 - v) * (1 - reach));
                 s.Joints.Place(side < 0 ? Joint.LeftWrist : Joint.RightWrist, ref wrist, ref v);
-                if (!PlayingArm(x, y, x + side * (9 + Round(3 * reach)), y + 6 - Round(reach) - lift / 2,
-                    wrist, v, cloth, skin, side)) continue;
+                // Let the elbow open on distant keys and tuck in for the center ones.
+                int spread = Math.Max(0, (wrist - x) * side);
+                int elbowX = x + side * Math.Min(14, 8 + spread / 3);
+                int elbowY = y + Math.Max(3, 8 - spread / 5 - lift / 2);
+                if (!PlayingArm(x, y, elbowX, elbowY, wrist, v, cloth, skin, side)) continue;
                 if (reach < 0.6) continue;
                 int span = bassHand ? 3 : 1;
                 Bar(wrist, v, wrist - span, v + 3, skin);
@@ -203,14 +206,17 @@ namespace Visualizer
         {
             var pose = s.Pose;
             bool play = s.Dancing;
-            int bridgeX = x - 8, bridgeY = y + (play ? 4 : 7) + Round(3 * s.Bow);
+            // The selected hand draws the bow. The other shoulder supports
+            // the violin, even when docking reflects the entire stage.
+            int neck = NeckSide, bow = -neck;
+            int bridgeX = x + neck * 8, bridgeY = y + (play ? 4 : 7) + Round(3 * s.Bow);
             double slope = play ? 0.30 + (pose.Count % 4 < 2 ? 0.08 : -0.04) : 0.16;
             int stop = play ? FingerPositions[pose.Count % 8] : 18;
             s.Joints.Place(Joint.Bridge, ref bridgeX, ref bridgeY);
             slope = s.Joints.Slope(slope);
             stop = s.Joints.Value(Joint.Fret, stop);
-            int fingerX = x - stop, fingerY = bridgeY + Round((bridgeX - fingerX) * slope);
-            Arm(x - 4, y, x - 11, y + 10, fingerX, fingerY + 2, cloth, skin);
+            int fingerX = x + neck * stop, fingerY = bridgeY + Round(neck * (fingerX - bridgeX) * slope);
+            Arm(x + neck * 4, y, x + neck * 11, y + 10, fingerX, fingerY + 2, cloth, skin);
 
             // Maple bouts, narrow waist and ebony fingerboard. The curled
             // scroll and two pairs of pegs sit beyond the player's hand.
@@ -219,7 +225,7 @@ namespace Visualizer
             int shadow = paint.Tinted ? Mix(paint.Body, Ink, 0.46) : 0xa43927;
             for (int i = -9; i <= 21; i++)
             {
-                int u = bridgeX - i, v = bridgeY + Round(i * slope);
+                int u = bridgeX + neck * i, v = bridgeY + Round(i * slope);
                 int r = i < 8 ? ViolinCuts[model][i + 9] : 1;
                 if (model == 3 && i < 8)
                 {
@@ -262,39 +268,45 @@ namespace Visualizer
                 if (i > 17) Box(u, v + (i % 2 == 0 ? -3 : 1), 1, 3, paint.Trim(Gold));
                 Dot(u, v, paint.Trim(Warm));
             }
-            FinishDetail(bridgeX + 5, bridgeY - Round(5 * slope) + 1, paint);
+            FinishDetail(bridgeX + bow * 5, bridgeY - Round(5 * slope) + 1, paint);
             int scrollY = bridgeY + Round(22 * slope);
-            Oval(bridgeX - 22, scrollY, 2, 2, Ink);
-            Oval(bridgeX - 22, scrollY, 1, 1, paint.Tinted ? paint.Body : 0xe65e24);
-            Dot(bridgeX - 23, scrollY - 1, Gold);
-            Box(fingerX - 2, fingerY + 1, 4, 2, skin);
-            Box(fingerX - 1, fingerY - 1, 1, 3, skin);
-            Dot(fingerX + 1, fingerY, skin);
+            int scrollX = bridgeX + neck * 22;
+            Oval(scrollX, scrollY, 2, 2, Ink);
+            Oval(scrollX, scrollY, 1, 1, paint.Tinted ? paint.Body : 0xe65e24);
+            Dot(scrollX + neck, scrollY - 1, Gold);
+            Box(fingerX - (neck > 0 ? 1 : 2), fingerY + 1, 4, 2, skin);
+            Box(fingerX + neck, fingerY - 1, 1, 3, skin);
+            Dot(fingerX + bow, fingerY, skin);
 
             int reach = play ? BowReach[(pose.Count % 2) * 4 + pose.Frame] : 12;
             double angle = slope + 0.40;
-            int gripX = play ? bridgeX + Round(reach * angle) : x + 11;
+            int gripX = play ? bridgeX + bow * Round(reach * angle) : x + bow * 11;
             int gripY = play ? bridgeY + reach : y + 11;
-            int tipX = play ? bridgeX - Round((28 - reach) * angle) : x + 20;
+            int tipX = play ? bridgeX + neck * Round((28 - reach) * angle) : x + bow * 20;
             int tipY = play ? bridgeY - (28 - reach) : Deck - 1;
-            s.Joints.Place(Joint.RightWrist, ref gripX, ref gripY);
+            s.Joints.Place(bow < 0 ? Joint.LeftWrist : Joint.RightWrist, ref gripX, ref gripY);
             s.Joints.Place(Joint.BowTip, ref tipX, ref tipY);
-            if (!PlayingArm(x, y, x + 11, y + reach / 2, gripX, gripY, cloth, skin)) return;
+            if (Waving)
+            {
+                WaveArm(x, y, x + bow * 11, y + reach / 2, gripX, gripY, cloth, skin, bow);
+                return;
+            }
+            Arm(x + bow * 4, y, x + bow * 11, y + reach / 2, gripX, gripY, cloth, skin);
             Bar(tipX, tipY, gripX, gripY, Ink, 1);
             Bar(tipX, tipY, gripX, gripY, White);
-            Bar(tipX + 1, tipY, gripX + 1, gripY, paint.Trim(paint.Tinted ? paint.Body : 0xe18b3c));
+            Bar(tipX + bow, tipY, gripX + bow, gripY, paint.Trim(paint.Tinted ? paint.Body : 0xe18b3c));
             Box(tipX - 1, tipY, 3, 1, paint.Inlay(Gold));
             if (model == 4)
             {
                 for (int k = 0; k < 6; k++)
                 {
-                    int tx = tipX + k;
+                    int tx = tipX + bow * k;
                     Box(tx, tipY - k / 2 - 1, 1, 6 - k / 2, Ink);
                     Box(tx, tipY - k / 2, 1, 4 - k / 2, paint.Body);
                 }
-                Dot(tipX + 2, tipY + 1, White);
-                Bar(tipX + 1, tipY + 1, tipX - 3, tipY - 2, paint.Trim(Gold));
-                Bar(tipX - 1, tipY, tipX - 4, tipY + 1, paint.Inlay(Rose));
+                Dot(tipX + bow * 2, tipY + 1, White);
+                Bar(tipX + bow, tipY + 1, tipX + neck * 3, tipY - 2, paint.Trim(Gold));
+                Bar(tipX + neck, tipY, tipX + neck * 4, tipY + 1, paint.Inlay(Rose));
             }
             if (paint.Gilded)
             {
@@ -302,11 +314,11 @@ namespace Visualizer
                 Dot(tipX, tipY, White);
                 Dot(tipX, tipY + 1, Gold);
             }
-            Box(gripX - 1, gripY - 1, 4, 3, skin);
-            Box(gripX, gripY + 2, 3, 2, Ink);
-            Dot(gripX + 1, gripY + 2, Gold);
+            Box(gripX - (bow > 0 ? 1 : 2), gripY - 1, 4, 3, skin);
+            Box(gripX + bow - 1, gripY + 2, 3, 2, Ink);
+            Dot(gripX + bow, gripY + 2, Gold);
             if (play && s.Motion > 0.8 && pose.Frame == 0 && pose.Count % 4 == 0)
-                Spark(bridgeX - 1, bridgeY, 1, Warm);
+                Spark(bridgeX + neck, bridgeY, 1, Warm);
         }
     }
 }

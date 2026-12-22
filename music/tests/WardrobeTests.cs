@@ -74,7 +74,7 @@ namespace Visualizer
             var show = new Performance(choreographySeed: 27) { Mode = PerformanceMode.Vocals, Skill = 6 };
             show.Rehearse(0);
             show.Rehearse(3.25);
-            var levels = new[] { 0, 1, 2, 3, 3, 3, 0, 1, 1, 0, 2, 3, 1, 1, 1, 2, 2, 2 };
+            var levels = new[] { 0, 1, 2, 3, 3, 3, 0, 1, 1, 0, 2, 3, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3 };
             using (var stage = new Stage())
             for (int i = 18; i < 18 + levels.Length; i++)
             {

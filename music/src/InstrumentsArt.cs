@@ -150,6 +150,8 @@ namespace Visualizer
             double rise = RigRise(s);
             if (s.Dancing) rise = Round(5 * rise) / 5.0;
             bool playing = s.Dancing && rise == 1;
+            var hit = playing && !Waving ? new DrumAccent(s) : default(DrumAccent);
+            bool crash = hit.Impact > .45;
             double pulse = s.ScenePulse;
             var paint = new InstrumentPaint(instrumentOwner, Mix(0xcf255c, 0xff744b, pulse));
             int model = instrumentOwner.Model(PerformanceMode.Drums);
@@ -159,7 +161,8 @@ namespace Visualizer
                 // Alternate sticks. A solo rolls across the toms between
                 // cymbal accents, while the kick keeps the original pulse.
                 bool turn = pose.Count % 2 == (side < 0 ? 0 : 1);
-                bool strike = playing && (turn || pose.Count == 0);
+                bool twirl = side == hit.SpinSide;
+                bool strike = playing && !twirl && hit.Lift == 0 && (turn || pose.Count == 0);
                 bool cymbal = pose.Count == 0 || (s.Soloing ? pose.Count == 7 || pose.Count == 12 :
                     pose.Count % 8 == 3 || pose.Count % 8 == 6);
                 bool contact = strike && pose.Frame == 0;
@@ -179,7 +182,8 @@ namespace Visualizer
                 {
                     DrumStand(cymX, cymY);
                     DrumStand(drumX, drumY);
-                    int tilt = cymbal && strike ? (contact ? 2 : rebound ? -1 : 0) * side : 0;
+                    int tilt = crash ? side * Round(4 * Math.Cos(hit.Beat * Math.PI * 6) * hit.Impact) :
+                        cymbal && strike ? (contact ? 2 : rebound ? -1 : 0) * side : 0;
                     for (int i = -8; i <= 8; i++)
                     {
                         int y = cymY + Round(i * tilt / 8.0) + Math.Abs(i) / 5;
@@ -224,15 +228,47 @@ namespace Visualizer
                     handX = shoulder + side * (windup ? 14 : 11);
                     handY = top + (windup ? -7 : rebound && cymbal ? -5 : rebound ? 4 : 1);
                 }
+                int elbowY = top + (windup ? -1 : 6);
+                if (twirl)
+                {
+                    double t = (hit.Beat - 4.5) / 2.25;
+                    double a = 4 * Math.PI * t + .55;
+                    double lift = Math.Sin(t * Math.PI);
+                    handX = shoulder + side * Round(11 + 6 * lift);
+                    handY = top + 1 - Round(14 * lift);
+                    elbowY = top + 5 - Round(9 * lift);
+                    dx = side * Round(9 * Math.Sin(a));
+                    dy = -Round(9 * Math.Cos(a));
+                    for (int j = 1; j <= 5; j++)
+                        Light(handX + side * Round(9 * Math.Sin(a - j * .26)),
+                            handY - Round(9 * Math.Cos(a - j * .26)), Warm, .85 - j * .14);
+                }
+                else if (hit.Lift > 0)
+                {
+                    int raisedX = shoulder + side * 13;
+                    handX = Round(raisedX + (cymX - side * 10 - raisedX) * hit.Drop);
+                    handY = Round(top + 1 - 18 * hit.Lift + (cymY - 3 - top) * hit.Drop);
+                    elbowY = top + 5 - Round(13 * hit.Lift);
+                    double a = .65 - .85 * hit.Lift + 1.12 * hit.Drop;
+                    dx = side * Round(10 * Math.Sin(a));
+                    dy = -Round(10 * Math.Cos(a));
+                }
                 s.Joints.Place(side < 0 ? Joint.LeftWrist : Joint.RightWrist, ref handX, ref handY);
                 s.Joints.Place(side < 0 ? Joint.LeftStick : Joint.RightStick, ref dx, ref dy);
-                if (!PlayingArm(shoulder, top, shoulder + side * 10, top + (windup ? -1 : 6),
+                if (!PlayingArm(shoulder, top, shoulder + side * 10, elbowY,
                     handX, handY, cloth, skin, side)) continue;
-                Bar(handX, handY, handX + dx, handY + dy, Ink, 1);
-                Bar(handX, handY, handX + dx, handY + dy, paint.Trim(Gold));
+                int buttX = handX - dx / (twirl ? 2 : 4), buttY = handY - dy / (twirl ? 2 : 4);
+                Bar(buttX, buttY, handX + dx, handY + dy, Ink, 1);
+                Bar(buttX, buttY, handX + dx, handY + dy, paint.Trim(Gold));
                 Box(handX - 1, handY - 1, 3, 3, skin);
                 Dot(handX + dx, handY + dy, White);
-                if (contact && s.Motion > 0.8) Spark(targetX, targetY - 2, cymbal ? 2 : 1, Warm);
+                if (crash)
+                {
+                    int spread = Round(16 * hit.Beat);
+                    Spark(cymX, cymY - 3 - spread, spread < 2 ? 3 : 1, Warm);
+                    Spark(cymX + side * (5 + spread), cymY - 6, 1, Ice);
+                }
+                else if (contact && s.Motion > .8) Spark(targetX, targetY - 2, cymbal ? 2 : 1, Warm);
             }
             if (rise <= 0.04) return;
             int r = Math.Max(3, Round(11 * rise)), centerY = Deck - r;

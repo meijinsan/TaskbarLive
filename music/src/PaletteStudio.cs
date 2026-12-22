@@ -28,7 +28,7 @@ namespace Visualizer
             Func<int> read, Action<int> write, string inherit = null)
         {
             StudioButton button = null;
-            Func<string> dyeName = () => key == "instrument" && Draft.Roles[Id] == PerformanceMode.Lightstick ?
+            Func<string> dyeName = () => key == "instrument" && Performance.UsesLightsticks(Draft.Roles[Id]) ?
                 "Lightstick" : label;
             button = ButtonAt(details, key + "Color", "", x, y, w, 30,
                 () => OpenPicker(button, dyeName(), palette, read(), write, inherit));

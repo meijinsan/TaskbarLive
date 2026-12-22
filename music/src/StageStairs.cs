@@ -38,7 +38,7 @@ namespace Visualizer
         {
             public Point Left, Right;
             public double Swing, Sway;
-            public int Floor;
+            public int Floor, Crossing;
         }
 
         // The first pair is the standing pose. After crossing the deck

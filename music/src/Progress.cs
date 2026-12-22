@@ -78,7 +78,8 @@ namespace Visualizer
             new Upgrade(37, UpgradeKind.Stage, SpecialStages.Islands, "Three Islands", 2),
             new Upgrade(38, UpgradeKind.Stage, SpecialStages.Terrace, "Star Terrace", 3),
             new Upgrade(39, UpgradeKind.Stage, SpecialStages.Orbit, "Budokan Orbit", 4),
-            new Upgrade(40, UpgradeKind.Instrument, 18, "Lightstick", 1)
+            new Upgrade(40, UpgradeKind.Instrument, 18, "Lightstick", 1),
+            new Upgrade(41, UpgradeKind.Instrument, 19, "Dual lightsticks", 2)
         };
         private static readonly int[][] Prices = {
             new[] { 0, 500, 2500, 12500, 30000, 50000, 80000 },
@@ -87,11 +88,11 @@ namespace Visualizer
         };
         private static readonly string[][] Rewards = {
             new[] { "Microphone · Sway and Pop", "Guitar, tambourine, cowbell, lightstick · Twirl, Sweet",
-                "Bass, acoustic, maracas · Rally, Waltz, Prism, Cascade", "Keytar, banjo, trumpet · Locking",
+                "Bass, acoustic, maracas, dual lights · Rally, Waltz, Prism, Cascade", "Keytar, banjo, trumpet · Locking",
                 "Drums, DJ decks, flute · House", "Keyboard, saxophone, trombone · Cheer",
                 "Violin, harp, accordion · Rock" },
             new[] { "8 looks · Ears, pins, pearls and aviators", "Stardust · Star pins, rosette and 11 looks",
-                "Rose parade · Visor, butterfly and 10 looks", "Aurora · Halo, antlers and 7 looks" },
+                "Rose parade · Visor, butterfly and 10 looks", "Aurora · Halo, antlers and 12 looks" },
             new[] { "Solo · Street Corner", "Duo · Coffee Shop", "Trio · Mall Stage",
                 "Quartet · Underground Live House", "Quintet · Festival Stage", "Concert Hall", "Arena" }
         };
@@ -374,8 +375,8 @@ namespace Visualizer
             const NumberStyles digits = NumberStyles.None;
             int stage, costume;
             bool legacy = fields.Length == 4 && fields[0] == "1";
-            bool current = fields.Length == 11 && fields[0] == "5";
-            bool hasSpecials = current || (fields.Length == 11 && fields[0] == "4");
+            bool current = fields.Length == 11 && fields[0] == "6";
+            bool hasSpecials = current || (fields.Length == 11 && (fields[0] == "4" || fields[0] == "5"));
             bool hasModels = hasSpecials || (fields.Length == 10 && fields[0] == "3");
             if ((!legacy && !hasModels && (fields.Length != 9 || fields[0] != "2")) ||
                 !Int64.TryParse(fields[1], digits, culture, out listenedMs) || listenedMs / 60000 > Int32.MaxValue ||
@@ -410,9 +411,10 @@ namespace Visualizer
             if (hasModels)
             {
                 string tiers = fields[9];
-                // Versions 3 and 4 ended at accordion. Check the exact width
-                // before extending so a truncated new save can use its backup.
-                int width = current ? modelTiers.Length : (int)PerformanceMode.Accordion * 2;
+                // Validate each version before padding newly added branches.
+                // A truncated current save must still fall back to its backup.
+                int width = current ? modelTiers.Length : fields[0] == "5" ?
+                    (int)PerformanceMode.Lightstick * 2 : (int)PerformanceMode.Accordion * 2;
                 if (tiers.Length != width) return false;
                 for (int i = 0; i < tiers.Length; i++)
                 {
@@ -438,7 +440,7 @@ namespace Visualizer
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 byte[] data = Encoding.UTF8.GetBytes(String.Format(CultureInfo.InvariantCulture,
-                    "5\n{0}\n{1}\n{2}\n{3}\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n",
+                    "6\n{0}\n{1}\n{2}\n{3}\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n",
                     listenedMs, regularStage, CostumeStyle, fanClock, spent, levels[0], levels[1], levels[2], modelTiers, specials));
                 // Flush a sibling before replacing the prior snapshot. During
                 // recovery preserve the last good backup until the next save.

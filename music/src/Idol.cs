@@ -21,21 +21,26 @@ namespace Visualizer
             "Candy hop", "Velvet paws", "Victory lap", "Circuit club", "Wisteria", "Ice queen",
             "Safety Pin", "Garage Tape", "Feedback", "Night Shift", "First Light", "Afterimage",
             "Blue Hour", "Merlot", "Ivory Keys", "Switchback", "Black Ice", "Backbeat",
-            "Chromatic", "Vector", "Parallax", "Mercury", "Moonlit", "Quicksilver" };
+            "Chromatic", "Vector", "Parallax", "Mercury", "Moonlit", "Quicksilver",
+            "Ruby Tails", "Lace Waltz", "Night Bloom", "Red Cadet", "Ivory Cavalier" };
         public static readonly string[] Tops = { "Star bodice", "Flight jacket", "Sailor top",
             "Hoodie", "School blazer", "Festival wrap", "Racing jacket", "Lace bodice",
             "Cadet jacket", "Studded biker", "Comet cape", "Pearl bodice",
             "Candy blouse", "Velvet bolero", "Track jacket", "LED jacket", "Wisteria wrap", "Crystal mantle",
             "Slashed tee", "Boxy bomber", "Patch vest", "Satin tuxedo", "Diagonal jacket", "Prism collar",
             "Crepe wrap", "Satin bodice", "Dinner jacket", "Moto jacket", "Storm shell", "Scarf vest",
-            "Spectrum wrap", "Chevron shell", "Kite bodice", "Foil bolero", "Folded collar", "Chrome vest" };
+            "Spectrum wrap", "Chevron shell", "Kite bodice", "Foil bolero", "Folded collar", "Chrome vest",
+            "Ruby halter", "Ribbon corset", "Velvet bodice", "Jabot jacket", "Crimson capelet" };
         public static readonly string[] Bottoms = { "Star skirt", "Flight shorts", "Sailor skirt",
             "Track pants", "Plaid skirt", "Petal skirt", "Speed shorts", "Rose tutu",
             "Parade pleats", "Chain shorts", "Prism skirt", "Ball skirt",
             "Candy ruffles", "Velvet tails", "Track pleats", "Circuit skirt", "Flower tiers", "Icicle skirt",
             "Tartan kilt", "Cargo pants", "Frayed shorts", "Split tails", "Flared trousers", "Prism tiers",
             "Cocktail skirt", "Satin gown", "Dress trousers", "Riding pants", "Shell pants", "Ripped jeans",
-            "Kaleido flare", "Prism shorts", "Angle skirt", "Mirror flutes", "Glass pleats", "Fan culottes" };
+            "Kaleido flare", "Prism shorts", "Angle skirt", "Mirror flutes", "Glass pleats", "Fan culottes",
+            "Split coattails", "Lace bustle", "Puff breeches", "Cadet shorts", "Ivory breeches" };
+        public const int RubyTails = 36, LaceWaltz = 37, NightBloom = 38, RedCadet = 39, IvoryCavalier = 40;
+        public static bool IsKao(int style) { return style >= RubyTails && style <= IvoryCavalier; }
         public static readonly string[] Hats = { "None", "Beret", "Baseball cap", "Mini top hat",
             "Beanie", "Captain cap", "Lace bonnet", "Parade shako" };
         public static readonly string[] ShoeStyles = { "Boots", "High-tops", "Platforms",
@@ -47,6 +52,7 @@ namespace Visualizer
             "Pearl comb", "Aviators" };
         public static int OutfitLevel(int i)
         {
+            if (IsKao(i)) return 3;
             if (i >= 30) return i < 33 ? 1 : 2;
             if (i >= 24) return i == 24 || i == 27 ? 0 : i <= 26 ? 1 : i - 26;
             if (i >= 18) return Math.Min(3, i - 18);
@@ -73,6 +79,7 @@ namespace Visualizer
         public static readonly string[] InstrumentFinishes = { "Classic", "Neon", "Gilded", "Sakura", "Midnight", "Arcade" };
         // A -1 follows the outfit or the item's original artist palette.
         public int InstrumentFinish, InstrumentColor = -1, AccessoryColor = -1;
+        public bool LeftHanded;
         // One immutable digit per part keeps member copies independent and
         // lets Auto pick up each instrument's last equipped model.
         private string models = new string('0', InstrumentModels.PartCount);
@@ -105,8 +112,9 @@ namespace Visualizer
         {
             Outfit = set;
             Top = Bottom = -1;
-            Hat = Shoes = 0;
-            SetFabric(Fabric);
+            Hat = set == RedCadet ? 1 : 0;
+            Shoes = 0;
+            SetFabric(IsKao(set) ? Fabrics.FromRgb(set == NightBloom ? 0x99243f : 0xc41f3e) : Fabric);
         }
 
         public void SetFabric(int index)
@@ -121,7 +129,7 @@ namespace Visualizer
         {
             return String.Join(",", new[] { InstrumentFinish, InstrumentColor, AccessoryColor,
                 Hat, HatColor, Top, TopColor, Bottom, BottomColor, Shoes, ShoeColor, PersonalOutfit ? 1 : 0,
-                Fringe, Highlight, Traits, Dance }) + "," + models;
+                Fringe, Highlight, Traits, Dance }) + "," + models + (LeftHanded ? ",1" : ",0");
         }
 
         internal void ReadWardrobe(string line)
@@ -144,6 +152,7 @@ namespace Visualizer
             Traits = Settings.Choice(fields, 14, TraitNames.Length);
             Dance = Settings.Choice(fields, 15, DanceStyles.Names.Length);
             string saved = fields.Length > 16 ? fields[16] : "";
+            LeftHanded = Settings.Choice(fields, 17, 2) == 1;
             for (int i = 0; i < InstrumentModels.PartCount; i++)
             {
                 int model = i < saved.Length ? saved[i] - '0' : 0;

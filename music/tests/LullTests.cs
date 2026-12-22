@@ -30,7 +30,8 @@ namespace Visualizer
                     throw new InvalidOperationException("Expected half-strength, half-speed cheering");
                 show.Update(4.6, audio, paused);
                 CapturePerformer(show, singer, 0);
-                int side = role == PerformanceMode.Vocals || role == PerformanceMode.Keytar ? -1 : 1, changed = 0;
+                int side = role == PerformanceMode.Vocals || role == PerformanceMode.Keytar ||
+                    Performance.UsesHandedness(role) ? -1 : 1, changed = 0;
                 for (int y = Above - 54; y < Above - 38; y++)
                 for (int x = 12; x < 30; x++)
                 {
@@ -40,7 +41,7 @@ namespace Visualizer
                 if (changed < 12 || show.Part != role || show.Dancing || show.Singing)
                     throw new InvalidOperationException("Missing relaxed wave or changed part for " + role);
             }
-            Console.WriteLine("PASS  Pause waves for all 20 parts, half-strength cheers, claps and frozen audio");
+            Console.WriteLine("PASS  Pause waves for all parts, half-strength cheers, claps and frozen audio");
         }
     }
 }

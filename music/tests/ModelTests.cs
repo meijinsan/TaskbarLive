@@ -41,7 +41,7 @@ namespace Visualizer
                         "failed write charged FP");
                 var settings = new Settings();
                 settings.Group.Count = 5;
-                settings.Performance = settings.Group.Roles[4] = PerformanceMode.Lightstick;
+                settings.Performance = settings.Group.Roles[4] = PerformanceMode.DualLightsticks;
                 settings.Star.InstrumentColor = Idol.Fabrics.FromRgb(0xd5267e);
                 settings.Group.Idols[4].InstrumentColor = Idol.Fabrics.FromRgb(0x35e6b1);
                 for (int i = 1; i <= InstrumentModels.PartCount; i++)
@@ -79,11 +79,11 @@ namespace Visualizer
                 Check(previous.Model(guitar) == 0 && previous.Dance == 8, "old settings");
                 // A truncated new record must not be mistaken for an older model list.
                 var truncated = File.ReadAllLines(path);
-                truncated[9] = truncated[9].Substring(0, 38);
+                truncated[9] = truncated[9].Substring(0, 40);
                 File.WriteAllLines(path, truncated);
                 var recovered = Progress.Load(path);
                 Check(recovered.Dirty && recovered.FanPoints == points + 3500 &&
-                    recovered.OwnsModel(PerformanceMode.Lightstick, 3) && !recovered.OwnsModel(PerformanceMode.Lightstick, 4),
+                    recovered.OwnsModel(PerformanceMode.DualLightsticks, 3) && !recovered.OwnsModel(PerformanceMode.DualLightsticks, 4),
                     "malformed ownership ignored backup");
                 MigrateModels(path);
 #if DEV_BUILD
@@ -98,7 +98,7 @@ namespace Visualizer
                 File.Delete(path);
                 File.Delete(path + ".bak");
             }
-            Console.WriteLine("PASS  20 model trees, 80 unlocks, FP, rollback, 0.21 and 0.27 saves, backup and per-member equipment");
+            Console.WriteLine("PASS  21 model trees, 84 unlocks, FP, rollback, older saves, backup and per-member equipment");
         }
 
         private static void MigrateModels(string path)
@@ -119,8 +119,16 @@ namespace Visualizer
                 previous.Model(PerformanceMode.Lightstick) == 0, "0.27 wardrobe migration");
             Check(profile.BuyModelAndSave(PerformanceMode.Lightstick, 1), "first lightstick purchase");
             var saved = File.ReadAllLines(path);
-            Check(saved[0] == "5" && saved[9] == tiers + "10" && saved[10] == "9" &&
+            Check(saved[0] == "6" && saved[9] == tiers + "1000" && saved[10] == "9" &&
                 Progress.Load(path).FanPoints == 874500, "lightstick purchase changed older progress");
+            saved[0] = "5";
+            saved[9] = tiers + "12";
+            File.WriteAllLines(path, saved);
+            var single = Progress.Load(path);
+            Check(single.OwnsModel(PerformanceMode.Lightstick, 4) && !single.OwnsModel(PerformanceMode.DualLightsticks, 1) &&
+                single.BuyModelAndSave(PerformanceMode.DualLightsticks, 1) &&
+                File.ReadAllLines(path)[9] == tiers + "1210" && Progress.Load(path).FanPoints == 874000,
+                "single lightstick save lost ownership or points");
         }
 
         private static void Drawings()
@@ -202,6 +210,9 @@ namespace Visualizer
                 click("prevPart");
                 Shot(room, "MicModels");
                 click("prevPart");
+                Check(c["modelPart"].Text == "Dual lightsticks" && c["model4"].AccessibleName.Contains("Prism fans"), "dual part wrap");
+                Shot(room, "DualModels");
+                click("prevPart");
                 Check(c["modelPart"].Text == "Lightstick" && c["model4"].AccessibleName.Contains("Twin prism"), "part wrap");
                 Shot(room, "LightstickModels");
                 click("prevPart");
@@ -260,9 +271,13 @@ namespace Visualizer
                     member.Model(guitar) == 1 && room.Draft.Idols[0].Outfit == 12, "Prism clothes leaked");
                 click("lookbook");
                 Check(c["look31"].Visible && !c["look25"].Visible, "reopened on wrong Prism page");
+                click("kaoLooks");
+                click("look40");
+                Check(!c["look31"].Visible && !c["useClothes"].Enabled && !c["useHair"].Visible &&
+                    !c["useBoth"].Visible && c["look36"].Visible, "Kao page or clothing gate");
                 click("firstLooks");
                 Check(c["look11"].Visible && !c["look18"].Visible && !c["look25"].Visible &&
-                    !c["look31"].Visible, "return to originals");
+                    !c["look31"].Visible && !c["look40"].Visible && c["useHair"].Visible, "return to originals");
                 click("bookBack");
                 click("cancel");
                 Check(lead.Model(guitar) == 0 && source.Idols[1].Outfit == 1 && source.Idols[1].Style == 1 &&

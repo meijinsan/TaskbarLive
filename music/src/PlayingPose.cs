@@ -5,6 +5,24 @@ namespace Visualizer
     // Stored in the roster. Zero lets existing members start in Auto.
     internal enum PlayingStyle { Auto, Wide, Sway, Step, Lunge, Poise }
 
+    // One wrist spins while the other keeps time. Both sticks rise on
+    // the last pickup and land together on the next downbeat.
+    internal struct DrumAccent
+    {
+        public double Beat, Lift, Drop, Impact;
+        public int SpinSide;
+
+        public DrumAccent(Performance show) : this()
+        {
+            double bar = show.GestureBeat % 16;
+            Beat = bar % 8;
+            if (Beat >= 4.5 && Beat < 6.75) SpinSide = bar < 8 ? -1 : 1;
+            Drop = Performance.Ease((Beat - 7.76) / .24);
+            Lift = Performance.Ease((Beat - 7) / .65) * (1 - Drop);
+            Impact = Performance.Ease((.55 - Beat) / .55);
+        }
+    }
+
     // Feet and shoulders follow an eight-count phrase. Note timing stays
     // on the shared song clock, including during the faster solo strokes.
     internal struct PlayingPose
@@ -125,11 +143,37 @@ namespace Visualizer
                 lean = Mix(0, lean, 0.65);
                 dip = Mix(0, dip, 0.65);
             }
-            if (show.Soloing)
+            if (show.Soloing && !show.LightstickSolo)
             {
                 lean += kit ? -2 : 2;
                 chin = kit ? 1 : -1;
                 angle = Math.Min(82, angle + 14);
+            }
+            if (kit && show.Dancing)
+            {
+                var hit = new DrumAccent(show);
+                dip += (int)Math.Round(3 * hit.Impact - 2 * hit.Lift);
+                chin += (int)Math.Round(2 * (hit.Impact - hit.Lift));
+            }
+            bool wota = show.Part == PerformanceMode.DualLightsticks;
+            if (wota)
+            {
+                // Keep the chosen stepping pattern, with a wider base for
+                // the side swings. The shoulders lead each weight transfer.
+                var cue = WotaPose.At(show.GestureBeat);
+                hip = (int)Math.Round(hip * .3 + cue.Shift * .42);
+                lean = (int)Math.Round(cue.Shift) - hip;
+                dip = (int)Math.Round(cue.Dip);
+                chin = dip >= 5 ? 1 : -1;
+                drift = -lean;
+            }
+            else if (show.LightstickSolo)
+            {
+                var mark = Stage.BatonMark.At(show);
+                lean = Mix(lean, (int)Math.Round(5 * mark.Cue), mark.Blend);
+                hip = Mix(hip, (int)Math.Round(3 * mark.Cue), mark.Blend);
+                dip = Mix(dip, (int)Math.Round(3 * mark.Cue * mark.Cue), mark.Blend);
+                chin = Mix(chin, -1, mark.Blend);
             }
             var body = new DancePose.Drawing { Hip = hip, Lean = lean, Dip = dip };
             if (planted)
@@ -143,6 +187,7 @@ namespace Visualizer
                 int lift = frame < 2 ? 0 : frame == 2 ? 4 : 2;
                 body.Left = Mix(a.Left, b.Left, step);
                 body.Right = Mix(a.Right, b.Right, step);
+                if (wota) { body.Left -= 3; body.Right += 3; }
                 if (a.Left != b.Left) body.LeftLift = lift;
                 if (a.Right != b.Right) body.RightLift = lift;
                 if (style == PlayingStyle.Step && (count == 2 || count == 5) && frame < 2)

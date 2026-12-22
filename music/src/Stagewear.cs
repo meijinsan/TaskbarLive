@@ -8,6 +8,11 @@ namespace Visualizer
         // follow the instrument arm poses, including crossed bows and sticks.
         private void Sleeve(int style, int x, int y, int ex, int ey, int tx, int ty, int c)
         {
+            if (Idol.IsKao(style))
+            {
+                KaoSleeve(style, x, y, ex, ey, tx, ty, c);
+                return;
+            }
             int shade = Mix(c, Ink, 0.48), bright = Mix(c, White, 0.55);
             if (style >= 30)
             {
@@ -90,7 +95,8 @@ namespace Visualizer
         {
             int shade = Mix(c, Ink, 0.54);
             int velvet = Mix(c, Ink, 0.76);
-            if (style >= 30) PrismTop(style, x, y, hip, bottom, c, light, shade, velvet);
+            if (Idol.IsKao(style)) KaoTop(style, x, y, hip, bottom, c);
+            else if (style >= 30) PrismTop(style, x, y, hip, bottom, c, light, shade, velvet);
             else if (style >= 24) NoirTop(style, x, y, hip, bottom, c, light, shade, velvet);
             else if (style >= 18) RemixTop(style, x, y, hip, bottom, c, light, shade, velvet);
             else if (style >= 12) ShowTop(style, x, y, hip, bottom, c, light, shade, velvet);
@@ -233,18 +239,24 @@ namespace Visualizer
         internal static bool FittedLegs(int style)
         {
             return style == 19 || style == 20 || style == 22 || (style >= 26 && style <= 29) ||
-                style == 31 || style == 35;
+                style == 31 || style == 35 || (Idol.IsKao(style) && style != Idol.LaceWaltz);
         }
 
         private void TrouserLeg(int style, int x, int y, int kx, int ky, int fx, int fy, int side, int c)
         {
-            if (style >= 30) PrismLeg(style, x, y, kx, ky, fx, fy, side, c);
+            if (Idol.IsKao(style)) KaoLeg(style, x, y, kx, ky, side, c);
+            else if (style >= 30) PrismLeg(style, x, y, kx, ky, fx, fy, side, c);
             else if (style >= 26) NoirLeg(style, x, y, kx, ky, fx, fy, side, c);
             else RemixLeg(style, x, y, kx, ky, fx, fy, side, c);
         }
 
         private void TailorBottom(int style, int x, int y, int c, HemMotion motion)
         {
+            if (Idol.IsKao(style))
+            {
+                KaoBottom(style, x, y, c, motion);
+                return;
+            }
             if (style >= 30)
             {
                 PrismBottom(style, x, y, c, motion);

@@ -157,24 +157,25 @@ namespace Visualizer
             }
         }
 
-        private void JazzHands(Performance show, int x, int chest, int shoulder, int waist,
+        private void JazzHand(Performance show, int side, int x, int chest, int shoulder, int waist,
             double sit, int cloth, int skin)
         {
-            // Draw the pianist's far arm first. The wrists track separate
-            // registers while the fingers lift between notes.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                double phase = show.SceneBeat * Math.PI + side * .8;
-                int key = 25 - side * 4 + Round(Math.Cos(phase * .5) * 3 * show.Motion);
-                int u = Center + 9 + key;
-                int v = KeyLine(key) + 2 - Round((1 + Math.Sin(phase * 2)) * 1.3 * show.Motion);
-                int hand = x + side * 7;
-                hand += Round((u - hand) * sit);
-                int y = waist + Round((v - waist) * sit);
-                int elbow = chest + side * 8 - Round((side < 0 ? 0 : 7) * sit);
-                if (PlayingArm(chest, shoulder, elbow, shoulder + 8 + Round(side * sit * 3),
-                    hand, y, cloth, skin, side) && sit > .95) Box(hand - 2, y + 1, 3, 2, skin);
-            }
+            // The far sleeve disappears behind the lapel. Keep the near
+            // elbow under the shoulder and both wrists just over the keys.
+            double phase = show.SceneBeat * Math.PI + side * .8;
+            int key = 17 + side * 5 + Round(Math.Cos(phase * .5) * 3 * show.Motion);
+            int u = Center + 9 + key;
+            int v = KeyLine(key) + side * 2 - Round((1 + Math.Sin(phase * 2)) * show.Motion);
+            int hand = x + side * 7;
+            hand += Round((u - hand) * sit);
+            int y = waist + Round((v - waist) * sit);
+            int rest = chest + side * 8;
+            int elbow = rest + Round(((chest + side * 4 + hand) / 2 + 3 - rest) * sit);
+            int bend = shoulder + 8 + Round((side - 1) * sit);
+            if (!PlayingArm(chest, shoulder, elbow, bend, hand, y, cloth, skin, side) || sit < .95) return;
+            Box(hand - 2, y, 3, 2, skin);
+            Dot(hand - 3, y + 2, skin);
+            Dot(hand - 1, y + 2, skin);
         }
 
         private void JazzMicrophone(int chest, int shoulder, int hx, int hy, int cloth, int skin, double raised)

@@ -116,11 +116,18 @@ namespace Visualizer
             Choice("role", "Instrument", 460, 95, 200, roles, () => (int)Draft.Roles[Id],
                 i => DisplayGroup.Roles[Id] = (PerformanceMode)i, i => i == 0 && Id != 0 ? "Lead only" :
                 i < (int)PerformanceMode.Guitar ? null : PerformanceGate(Progress.Instrument((PerformanceMode)i).RequiredLevel));
-            var stance = Choice("stance", "Stance", 789, 95, 198, Enum.GetNames(typeof(PlayingStyle)),
+            var stance = Choice("stance", "Stance", 738, 95, 113, Enum.GetNames(typeof(PlayingStyle)),
                 () => (int)Draft.Styles[Id], i => DisplayGroup.Styles[Id] = (PlayingStyle)i);
             updateFields.Add(delegate {
                 stance.Enabled = Draft.Roles[Id] != PerformanceMode.Vocals;
-                if (!stance.Enabled) { stance.Text = "Vocal dance"; stance.AccessibleName = "Stance follows vocal dance"; }
+                if (!stance.Enabled) { stance.Text = "Vocal"; stance.AccessibleName = "Stance follows vocal dance"; }
+            });
+            var hand = Choice("handedness", "Handedness", 857, 95, 130, new[] { "Right hand", "Left hand" },
+                () => Star.LeftHanded ? 1 : 0, i => Star.LeftHanded = i == 1);
+            hints.SetToolTip(hand, "Choose the bow hand for violin or the picking hand for guitar, bass and banjo.");
+            updateFields.Add(delegate {
+                var role = Draft.Roles[Id];
+                hand.Enabled = role == PerformanceMode.Auto || Performance.UsesHandedness(role);
             });
             Choice("finish", "Finish", 460, 130, 131, Idol.InstrumentFinishes, () => Star.InstrumentFinish,
                 i => Star.InstrumentFinish = i);
@@ -240,6 +247,7 @@ namespace Visualizer
         private void ReplaceLook(bool shuffle)
         {
             var look = new Idol { Name = Star.Name, InstrumentFinish = Star.InstrumentFinish,
+                LeftHanded = Star.LeftHanded,
                 InstrumentColor = Star.InstrumentColor, Dance = Star.Dance, PersonalOutfit = profile.CostumeStyle != 0 };
             look.CopyModelsFrom(Star);
             if (shuffle)

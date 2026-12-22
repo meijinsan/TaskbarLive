@@ -10,13 +10,14 @@ namespace Visualizer
 
         private static bool HasStand(Performance s)
         {
-            return s.Part == PerformanceMode.Piano || s.Part == PerformanceMode.Drums ||
+            return s.UsesAmp ||
+                s.Part == PerformanceMode.Piano || s.Part == PerformanceMode.Drums ||
                 s.Part == PerformanceMode.DJ || s.Part == PerformanceMode.Harp;
         }
 
-        private static double RigRise(Performance s)
+        private double RigRise(Performance s)
         {
-            return s.InstrumentMix * Performance.Ease((s.StagePosition - RigMark) / (1 - RigMark));
+            return islandRig * s.InstrumentMix * Performance.Ease((s.StagePosition - RigMark) / (1 - RigMark));
         }
 
         private static double ApproachMark(double position)

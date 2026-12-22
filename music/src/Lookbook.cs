@@ -21,6 +21,13 @@ namespace Visualizer
             };
         }
 
+        private static Idol Clothes(int outfit)
+        {
+            var look = new Idol { Accessory = 3, PersonalOutfit = true };
+            look.SetOutfit(outfit);
+            return look;
+        }
+
         internal static readonly Idol[] Looks = {
             Set( 0,  0, 6, 0x9f4ac3, 0xffa3d7,  0, 0, 0, 0xff447d, 0xff306b),
             Set( 1,  1, 7, 0x983f32, 0xffb382,  1, 2, 2, 0xfb8137, 0xffba32),
@@ -57,7 +64,9 @@ namespace Visualizer
             Set(32, 16, 3, 0xcb582b, 0xffda7c,  8, 0, 4, 0x2666e8, 0xffbe22),
             Set(33, 16, 3, 0x244661, 0x56eae6, 22, 0, 2, 0xc2cce8, 0x8bf7ef),
             Set(34, 14, 4, 0x73368a, 0xff91cf,  3, 0, 4, 0xb5c7ea, 0xffb4db),
-            Set(35, 15, 2, 0x3d3294, 0xbebaff, 11, 0, 2, 0xa3b5d9, 0x84e8ff)
+            Set(35, 15, 2, 0x3d3294, 0xbebaff, 11, 0, 2, 0xa3b5d9, 0x84e8ff),
+            Clothes(Idol.RubyTails), Clothes(Idol.LaceWaltz), Clothes(Idol.NightBloom),
+            Clothes(Idol.RedCadet), Clothes(Idol.IvoryCavalier)
         };
 
         internal static int Level(Idol look)
@@ -79,7 +88,7 @@ namespace Visualizer
     {
         private readonly List<Control> bookControls = new List<Control>();
         private readonly StudioButton[] looks = new StudioButton[Lookbook.Looks.Length];
-        private StudioButton openBook, useClothes, useBoth;
+        private StudioButton openBook, useHair, useClothes, useBoth;
         private bool inBook;
         private int selectedLook;
 
@@ -89,32 +98,38 @@ namespace Visualizer
             openBook.Selected = () => true;
             hints.SetToolTip(openBook, "Try a coordinated look. Borrow just the hair or just the clothes.");
             ButtonAt(bookControls, "bookBack", "‹  Edit idol", 20, 14, 124, 39, () => ShowBook(false));
-            var first = ButtonAt(bookControls, "firstLooks", "Originals", 329, 14, 84, 39, () => SelectLook(0));
-            var second = ButtonAt(bookControls, "nextLooks", "Encore", 418, 14, 69, 39, () => SelectLook(12));
-            var third = ButtonAt(bookControls, "remixLooks", "Remix", 492, 14, 64, 39, () => SelectLook(18));
-            var fourth = ButtonAt(bookControls, "noirLooks", "Noir", 561, 14, 55, 39, () => SelectLook(24));
-            var fifth = ButtonAt(bookControls, "prismLooks", "Prism", 621, 14, 64, 39, () => SelectLook(30));
+            var first = ButtonAt(bookControls, "firstLooks", "Originals", 325, 14, 78, 39, () => SelectLook(0));
+            var second = ButtonAt(bookControls, "nextLooks", "Encore", 407, 14, 62, 39, () => SelectLook(12));
+            var third = ButtonAt(bookControls, "remixLooks", "Remix", 473, 14, 56, 39, () => SelectLook(18));
+            var fourth = ButtonAt(bookControls, "noirLooks", "Noir", 533, 14, 47, 39, () => SelectLook(24));
+            var fifth = ButtonAt(bookControls, "prismLooks", "Prism", 584, 14, 54, 39, () => SelectLook(30));
+            var kao = ButtonAt(bookControls, "kaoLooks", "Kao", 642, 14, 43, 39, () => SelectLook(Idol.RubyTails));
             first.Selected = () => selectedLook < 12;
             second.Selected = () => selectedLook >= 12 && selectedLook < 18;
             third.Selected = () => selectedLook >= 18 && selectedLook < 24;
             fourth.Selected = () => selectedLook >= 24 && selectedLook < 30;
-            fifth.Selected = () => selectedLook >= 30;
+            fifth.Selected = () => selectedLook >= 30 && selectedLook < Idol.RubyTails;
+            kao.Selected = () => Idol.IsKao(selectedLook);
             for (int i = 0; i < looks.Length; i++)
             {
                 int index = i;
                 var look = Lookbook.Looks[i];
                 bool wide = i >= 12;
-                var card = ButtonAt(bookControls, "look" + index, "",
+                bool clothesOnly = Idol.IsKao(index);
+                var card = clothesOnly ? ButtonAt(bookControls, "look" + index, "",
+                    20 + (index - Idol.RubyTails) * 198, 78, 192, 446, () => SelectLook(index)) :
+                    ButtonAt(bookControls, "look" + index, "",
                     20 + (wide ? i % 3 * 331 : i % 6 * 165), 78 + (wide ? i % 6 / 3 : i / 6) * 227,
                     wide ? 322 : 159, 219, () => SelectLook(index));
                 looks[i] = card;
                 card.Art = (g, b, hot) => DrawLook(g, b, index, hot);
-                string info = Idol.Outfits[look.Outfit] + "  ·  " + Idol.Styles[look.Style] + "  ·  " + Idol.Fringes[look.Fringe];
+                string info = Idol.Outfits[index] + "  ·  " + (clothesOnly ?
+                    Idol.Tops[index] + "  ·  " + Idol.Bottoms[index] : Idol.Styles[look.Style] + "  ·  " + Idol.Fringes[look.Fringe]);
                 string gate = StyleGate(Lookbook.Level(look));
                 card.AccessibleName = info + (gate == null ? "" : "  ·  Clothes require " + gate);
                 hints.SetToolTip(card, card.AccessibleName);
             }
-            ButtonAt(bookControls, "useHair", "Use hair", 569, 545, 125, 42, () => UseLook(true, false));
+            useHair = ButtonAt(bookControls, "useHair", "Use hair", 569, 545, 125, 42, () => UseLook(true, false));
             useClothes = ButtonAt(bookControls, "useClothes", "Use clothes", 705, 545, 139, 42, () => UseLook(false, true));
             useBoth = ButtonAt(bookControls, "useBoth", "Use both", 855, 545, 149, 42, () => UseLook(true, true));
             useBoth.Primary = true;
@@ -138,8 +153,11 @@ namespace Visualizer
         private void RefreshBook()
         {
             int first = selectedLook < 12 ? 0 : selectedLook / 6 * 6;
-            int count = first == 0 ? 12 : 6;
+            bool clothesOnly = Idol.IsKao(selectedLook);
+            int count = first == 0 ? 12 : clothesOnly ? 5 : 6;
             for (int i = 0; i < looks.Length; i++) looks[i].Visible = i >= first && i < first + count;
+            useHair.Visible = useBoth.Visible = !clothesOnly;
+            useClothes.Primary = clothesOnly;
             useClothes.Enabled = useBoth.Enabled = StyleGate(Lookbook.Level(Lookbook.Looks[selectedLook])) == null;
         }
 
@@ -156,6 +174,9 @@ namespace Visualizer
         {
             var look = Lookbook.Looks[selectedLook];
             string style = StyleGate(Lookbook.Level(look));
+            if (Idol.IsKao(selectedLook))
+                return style == null ? "Keep your hair and face. Edit each piece after fitting." :
+                    "Kao outfits unlock at " + style + ".";
             if (selectedLook >= 30 && style == null)
                 return "Try a row as a trio. Pair with the Prism or Cascade dance.";
             return Idol.Styles[look.Style] + "  /  " + Idol.Fringes[look.Fringe] + "     ·     " +
@@ -166,7 +187,7 @@ namespace Visualizer
         {
             var look = Lookbook.Looks[index];
             var model = Star.Copy();
-            Lookbook.ApplyHair(look, model);
+            if (!Idol.IsKao(index)) Lookbook.ApplyHair(look, model);
             OutfitLibrary.Dress(look, model);
             bool chosen = index == selectedLook;
             string gate = StyleGate(Lookbook.Level(look));
@@ -176,6 +197,24 @@ namespace Visualizer
             if (chosen) Fill(g, Cyan, 0, 0, b.Width - 10, 3);
             TextAt(g, gate == null ? (index + 1).ToString("00") : gate.ToUpperInvariant(),
                 micro, gate == null ? Dim : Rgb(0xffce77), 9, 5, 75, 21);
+            if (Idol.IsKao(index))
+            {
+                Fill(g, Rgb(0x302735), 123, 12, 15, 8);
+                Fill(g, Rgb(fabric), 140, 12, 15, 8);
+                Fill(g, Rgb(0xffead7), 157, 12, 15, 8);
+                Pod(g, 96, 236, 79, Rgb(fabric), hot || chosen);
+                g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.DrawImage(stage.PortraitFrame(fitting, model), new Rectangle(3, 27, 186, 222),
+                    new Rectangle(Stage.Center - 31, Stage.Deck - 70, 62, 74), GraphicsUnit.Pixel);
+                TextAt(g, Idol.Outfits[index], display, chosen ? Cyan : Paper, 0, 259, b.Width, 39, StringAlignment.Center);
+                Fill(g, Wire, 16, 302, b.Width - 32, 1);
+                TextAt(g, "TOP", micro, Iris, 0, 311, b.Width, 22, StringAlignment.Center);
+                TextAt(g, Idol.Tops[index], strong, Paper, 0, 332, b.Width, 24, StringAlignment.Center);
+                TextAt(g, "BOTTOM", micro, Iris, 0, 373, b.Width, 22, StringAlignment.Center);
+                TextAt(g, Idol.Bottoms[index], strong, Paper, 0, 394, b.Width, 24, StringAlignment.Center);
+                return;
+            }
             Fill(g, Rgb(hair), 95, 12, 15, 8);
             Fill(g, Rgb(Idol.HairColors[model.Highlight]), 112, 12, 15, 8);
             Fill(g, Rgb(fabric), 129, 12, 15, 8);

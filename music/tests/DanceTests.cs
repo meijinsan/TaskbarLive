@@ -16,7 +16,8 @@ namespace Visualizer
             {
                 if (pixels[i] == 0) continue;
                 if (Math.Abs(i % W - Center) > 60 || i / W < 24 || i / W > Deck + 2)
-                    throw new InvalidOperationException("Idol outside the live preview");
+                    throw new InvalidOperationException("Idol outside the live preview for " + show.Part +
+                        " on beat " + show.Sound.Beats + " at " + (i % W - Center) + "," + i / W);
                 hash = unchecked((hash * 31 + i) * 31 + pixels[i]);
             }
             return hash;

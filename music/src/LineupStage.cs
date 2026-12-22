@@ -149,17 +149,18 @@ namespace Visualizer
                 }
             }
 
-            // Leave extra room on the fretboard side of the sprite.
-            bool longNeck = show.Part == PerformanceMode.Guitar || show.Part == PerformanceMode.Bass ||
-                show.Part == PerformanceMode.Violin || show.Part == PerformanceMode.Acoustic ||
-                show.Part == PerformanceMode.Banjo || show.Part == PerformanceMode.Trumpet ||
+            // Leave extra room on the neck side of the sprite.
+            bool strings = Performance.UsesHandedness(show.Part);
+            bool longNeck = strings || show.Part == PerformanceMode.Trumpet ||
                 show.Part == PerformanceMode.Trombone || show.Part == PerformanceMode.Flute;
-            int shift = longNeck ? 7 : 0;
+            int shift = strings ? (idol.LeftHanded ? 4 : -4) : longNeck ? 7 : 0;
             // Allow for raised hands, airborne steps and tall headwear.
             double zoom = detail ? (floor - 4) / 78.0 : Math.Min(3.55, (floor - 62) / 78.0) - row * 0.11;
             if (show.Part == PerformanceMode.Drums || show.Part == PerformanceMode.Piano ||
                 show.Part == PerformanceMode.DJ || show.Part == PerformanceMode.Harp)
                 zoom = Math.Min(zoom, (cx - 3) / 38.0);
+            else if (show.Part == PerformanceMode.Bass || Performance.UsesLightsticks(show.Part))
+                zoom = Math.Min(zoom, (cx - 3) / 55.0);
             else if (longNeck) zoom = Math.Min(zoom, (cx - 3) / 44.0);
             else zoom = Math.Min(zoom, (cx - 3) / 43.0);
             int width = (int)Math.Round(zoom * 112);

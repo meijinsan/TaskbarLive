@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 
 namespace Visualizer
 {
@@ -8,13 +9,14 @@ namespace Visualizer
         private static readonly int[] SplitColors = { 0xff4283, 0xffb342, 0x16e5d5 };
 
         // A sixteen-beat opening, then one four-beat handoff per thirty-two
-        // beats. During a pause the decks hold their exact positions. At a
-        // curtain call they ease into the nearest set of three docks.
+        // beats. A pause freezes the current stride. At a curtain call
+        // everyone finishes walking to the nearest set of marks.
         private Performance splitShow;
         private double splitLastBeat, splitOffset, splitStart, splitEnd;
         private bool splitDocking;
         private const int SplitPeriod = 32, SplitOpening = 16, SplitDuration = 4;
         private double islandWave, islandSweep;
+        private double islandRig = 1;
 
         private static double CrossingBeat(double phase)
         {
@@ -50,11 +52,39 @@ namespace Visualizer
             return phase;
         }
 
+        // Half a stride ahead at touchdown, half a stride behind at lift-off.
+        // Work in runway pixels first, then compensate for depth so that a
+        // planted boot stays on the same light throughout the step.
+        private static StairStep IslandStride(int dock, double t, double size)
+        {
+            if (t <= 0 || t >= 1) return default(StairStep);
+            int steps = dock == 2 ? 10 : 8;
+            int dx = dock == 2 ? -2 * SplitSpace : SplitSpace;
+            int dy = (dock == 0 ? -1 : dock == 1 ? 1 : 0) * (SplitFloor - SplitRear);
+            double progress = t * steps;
+            int index = (int)progress;
+            double u = progress - index, arc = Math.Sin(Math.PI * u);
+            double fixedAt = (index + .5) / steps;
+            double swingAt = fixedAt + (2 * Performance.Ease(u) - 1) / steps;
+            var plant = new Point(Round((dx * fixedAt - Round(dx * t)) / size),
+                Round((dy * fixedAt - Round(dy * t)) / size));
+            var swing = new Point(Round((dx * swingAt - Round(dx * t)) / size),
+                Round((dy * swingAt - Round(dy * t)) / size - 7 * arc));
+            int direction = Math.Sign(dx);
+            int leg = (index & 1) == 0 ? -direction : direction;
+            return new StairStep {
+                Crossing = direction, Floor = plant.Y, Swing = -leg * arc,
+                Sway = leg * (2 * u - 1), Left = leg < 0 ? swing : plant, Right = leg > 0 ? swing : plant
+            };
+        }
+
         private void SplitStage(Performance show, Idol idol)
         {
             double phase = SplitClock(show);
             double travel = CrossingBeat(phase);
-            double t = Performance.Ease(travel / SplitDuration);
+            // Briefly accelerate and brake, keeping an even cadence between.
+            double u = Math.Max(0, Math.Min(1, travel / SplitDuration));
+            double t = (u + Performance.Ease(u)) / 2;
             int rotation = (int)(phase / SplitPeriod) % 3;
             double on = show.StagePosition * (0.56 + 0.44 * show.Motion);
             double front = CastApproach(show);
@@ -65,13 +95,12 @@ namespace Visualizer
             IslandWalkways(show, on);
             for (int dock = 0; dock < 3; dock++)
                 IslandPlatform(dock, show, on);
-            // The pit looks over the rim of the runway, but the passing
-            // platforms and their riders are always closer to the camera.
+            // The crossing performers pass in front of the pit.
             IslandCrowd(show, primary, true);
             DrawStairs(Mix(Edge, Ice, on), ConcertColor == 0 ? Aqua : ConcertColor);
             if (front <= 0 || Band == null) return;
 
-            // Each island sends its rider to its clockwise neighbor along
+            // Each performer walks to the clockwise neighbor along
             // the corresponding catwalk. The two diagonal runs trade depth
             // halfway through. The horizontal run is always in front.
             for (int pass = 0; pass < 3; pass++)
@@ -97,24 +126,13 @@ namespace Visualizer
                     StageLift(s, star, front, x, y, size, Round(32 * size));
                 else
                 {
-                    // The little motorized plinths carry standing rigs too.
-                    double rise = Math.Min(Performance.Ease(t * 8), Performance.Ease((1 - t) * 8));
-                    if (rise > 0)
-                    {
-                        int width = Round((HasStand(s) ? 32 : 21) * size * rise);
-                        int rim = Mix(SplitColors[index], White, show.ScenePulse * .65);
-                        Oval(x, y + 1, width + 1, 4, Ink);
-                        Oval(x, y, width, 4, rim);
-                        Oval(x, y - 1, width, 3, Mix(Ice, rim, .15));
-                        Glow(x - width, y, 6, rim, .7 * rise);
-                        Glow(x + width, y, 6, rim, .7 * rise);
-                    }
-                    // The travel gesture stays with the moving deck. A pause
-                    // blends into a smaller greeting without advancing it.
+                    // Stow fixed equipment before the first step. Bring it
+                    // back only after both feet reach the destination.
+                    islandRig = Performance.Ease(Math.Max(-travel, travel - SplitDuration) / .75);
                     islandWave = Performance.Ease(Math.Min(travel, SplitDuration - travel) / .55);
                     islandSweep = Math.Sin(travel * Math.PI * 1.75 + index * .6);
-                    try { CapturePerformer(s, star, 0); }
-                    finally { islandWave = 0; }
+                    try { CapturePerformer(s, star, 0, IslandStride(dock, t, size)); }
+                    finally { islandWave = 0; islandRig = 1; }
                     ProjectCel(x, y, size, .06 * (1 - depth));
                 }
             }
@@ -168,7 +186,7 @@ namespace Visualizer
                 int tile = u % 11 == 0 ? Mix(deck, rail, .4) : deck;
                 Box(x, SplitFloor - 4, 1, 12, tile);
                 // A narrow safety rail anchors the shoulders at the pit.
-                // Leave the front half clear for the passing rider's feet.
+                // Leave the front half clear for the performers' feet.
                 if (Math.Abs(u) <= 39)
                 {
                     Box(x, SplitFloor - 4, 1, 4, Mix(tile, rail, .5));
@@ -355,11 +373,8 @@ namespace Visualizer
                 double hop = pulse * (1 + seat.Row);
                 double crest, answer = call.Response(Math.Abs(seat.X), alignment == 1, out crest);
                 if (!lit) hop = motion * Math.Cos(phase * 2) + crest;
-                else if (call.Power > 0)
-                {
-                    swing += (call.Sweep - swing) * (.42 * call.Power + .58 * answer);
-                    hop += crest * 2;
-                }
+                swing += (call.Sweep - swing) * (lit ? call.Follow : call.Strength);
+                hop += 2 * crest;
                 if (cheer > 0)
                 {
                     double wave = reaction.Sweep(show.Now * (14 + seed % 6) + seed);
@@ -375,16 +390,18 @@ namespace Visualizer
                     seed % 3 == 0 ? primary : Sticks[(seed + seat.Arrival) % Sticks.Length];
                 if (lit && answer > 0) tint = Mix(tint, call.Color, answer);
                 int rim = Mix(shade, lit ? tint : Edge, .38 + .19 * ConcertPulse);
-                if (lit || reaction.Fist > .15)
+                double cue = call.Strength;
+                if (lit || reaction.Fist > .15 || cue > .15)
                 {
                     int hand = facing * (seed % 3 == 0 ? -1 : 1);
-                    int u = x + hand * (radius + 1) + Round(2 * swing * cheer);
-                    int v = y - Round(1 + motion * 3 + 3 * cheer);
+                    int u = x + hand * (radius + 1) + Round(swing * (2 * cheer + 5 * cue));
+                    int v = y - Round(1 + motion * 3 + 3 * cheer + 4 * cue);
                     int length = 6 + seat.Row + seed % 3;
                     Bar(x + hand, y + radius, u, v, Ink, 1);
                     Bar(x + hand, y + radius, u, v, rim);
                     if (lit)
-                        Lightstick(u, v, u + Round((3 + 3 * cheer) * swing), v - length,
+                        Lightstick(u, v, u + Round((3 + 3 * cheer + 5 * cue) * swing),
+                            v - length + Round(4 * cue * Math.Abs(swing)),
                             tint, 0, 0, cheer, facing, answer, crest);
                     else Box(u - 1, v - 1, 3, 3, rim);
                 }

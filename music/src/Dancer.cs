@@ -14,20 +14,24 @@ namespace Visualizer
             var joints = s.Joints;
             joints.Begin(s);
             bool sideWalk = remaining > 0 && s.SideStairs;
+            bool crossing = stair.Crossing != 0;
             bool liftRide = !sideWalk && remaining > 0 && s.Route == StageRoute.Lift;
             bool stairs = !sideWalk && remaining > 0 && s.Route == StageRoute.Rear;
             bool walk = remaining > 0 && !liftRide;
             bool leaving = walk && s.State == Act.Exit && remaining > 3;
             bool back = stairs && leaving;
-            bool live = s.Dancing;
+            bool live = s.Dancing && !crossing;
             greeting = new Greeting(s, s.MemberId);
             bool instrument = s.PlayingInstrument;
-            bool solo = s.DanceSolo;
+            bool solo = s.DanceSolo && !crossing;
             double beat = s.Sound.Beats, bow = s.Bow;
             var pose = s.Pose;
+            var playing = live && instrument ? PlayingPose.At(s) : default(PlayingPose);
+            var move = live && !Waving && s.HasFretboard && s.InstrumentMix >= .99 && islandRig == 1
+                ? GuitarMove.At(s, NeckSide, ref playing) : default(GuitarMove);
+            back |= move.Away;
             bool reverse = back || (live && !Waving && !instrument && (pose.Back || pose.TurnRight));
             int facing = reverse ? -1 : 1;
-            var playing = live && instrument ? PlayingPose.At(s) : default(PlayingPose);
             var drawing = instrument ? playing.Body : pose.Vocal();
             // Measure the gait in unscaled sprite pixels from the final
             // footprint. The planted boot moves exactly against the scroll
@@ -40,16 +44,19 @@ namespace Visualizer
             double swing = walk ? Math.Sin(phase * Math.PI / stride) * weight : 0;
             double step = walk ? spread * 2 / stride * weight : live ? drawing.Lean / 3.0 : 0;
             int direction = leaving || reverse ? 1 : -1;
-            if (sideWalk)
+            if (live && s.Part == PerformanceMode.Violin) direction = NeckSide;
+            if (move.Spin > 0) direction = move.Spin < .5 ? 1 : -1;
+            if (sideWalk || crossing)
             {
                 swing = stair.Swing;
                 step = stair.Sway;
-                if (remaining > 3) direction = leaving ? s.ExitSide : -s.ExitSide;
+                if (crossing) direction = stair.Crossing;
+                else if (remaining > 3) direction = leaving ? s.ExitSide : -s.ExitSide;
             }
             int hop = live ? Math.Min(drawing.LeftLift, drawing.RightLift) : 0;
             int hipX = x + (live ? drawing.Hip : Round(step * 2));
             int hipY = Deck - 24 + (live ? drawing.Dip : -Round(Math.Abs(swing) * 2));
-            int cx = hipX + (live ? drawing.Lean : -1 - Round(step + 4 * bow));
+            int cx = hipX + (live ? drawing.Lean : crossing ? 2 * direction : -1 - Round(step + 4 * bow));
             int cy = hipY - 12 + Round(6 * bow);
             int hx = cx + Round(step - 4 * bow) + (walk && !sideWalk ? -1 : direction);
             int hy = cy - 10 + Round(8 * bow) + playing.Chin;
@@ -66,7 +73,7 @@ namespace Visualizer
             int topStyle = wornCostume == 0 ? (star.Top < 0 ? star.Outfit : star.Top) : 0;
             int hemStyle = wornCostume == 0 ? (star.Bottom < 0 ? star.Outfit : star.Bottom) : 0;
             int hair = Idol.HairColors[star.Hair];
-            int drift = live ? (instrument ? playing.Drift : pose.FollowThrough()) :
+            int drift = crossing ? -direction * 3 + Round(step) : live ? (instrument ? playing.Drift : pose.FollowThrough()) :
                 walk ? Round(step * 2 - swing * 2) : 0;
             drift = joints.Value(Joint.Drift, drift);
             int light = Mix(cloth, White, 0.56);
@@ -76,13 +83,17 @@ namespace Visualizer
                 if (pose.FootHit(true)) StepLight(x + drawing.Left, -1, Aqua, pose.Frame);
                 if (pose.FootHit(false)) StepLight(x + drawing.Right, 1, Rose, pose.Frame);
             }
+            bool amp = s.UsesAmp && remaining == 0;
+            if (amp && move.Braced) GuitarAmp(s);
+            if (move.Behind) Guitar(s, cx, cy, hipX, hipY, cloth, skin, playing.Angle, move);
             HairBack(star, hx, hy, drift, hair, fabric, bow);
             if ((star.Traits & 2) != 0)
                 HorseTail(hipX, hipY, drift, facing, hair, HairShine(star, hair, 0.5));
             if (wornCostume != 0) Train(hipX, hipY, drift, beat, live);
+            else if (Idol.IsKao(hemStyle)) KaoTails(hemStyle, hipX, hipY, skirt, drift);
             else if (topStyle == 10 || hemStyle == 11)
                 Cape(topStyle == 10 ? cloth : skirt, hipX, hipY, drift, topStyle == 10);
-            if (back && instrument) PlayPart(s, cx, cy, hipX, hipY, cloth, skin, 0);
+            if (back && instrument) PlayPart(s, cx, cy, hipX, hipY, cloth, skin, playing.Angle, move);
             int highKnee = 0;
 
             for (int side = 1; side >= -1; side -= 2)
@@ -93,7 +104,7 @@ namespace Visualizer
                     stairs ? side * facing * Round(stance + (5 - stance) * weight) + Round(step) :
                     walk ? Round(side * spread) : side * stance);
                 int footY = Deck - 2 - lift;
-                if (sideWalk)
+                if (sideWalk || crossing)
                 {
                     var boot = side < 0 ? stair.Left : stair.Right;
                     footX = x + boot.X;
@@ -104,11 +115,11 @@ namespace Visualizer
                 highKnee += lift * Math.Sign(footX - hipX);
                 int bend = Math.Max(0, lift + (live ? drawing.Dip : 0));
                 int legX = hipX + side * facing * 3;
-                int bendToward = playing.Style == PlayingStyle.Wide ? side : direction;
+                int bendToward = playing.Style == PlayingStyle.Wide || move.Braced ? side : direction;
                 if (solo && lift > 0) bendToward = footX < hipX ? -1 : 1;
                 int kneeX = (legX + footX) / 2 + bendToward * Math.Min(7, (bend + 1) / 2);
                 int kneeY = (hipY + footY) / 2;
-                int toe = walk && !stairs && remaining > 3 ? direction : side * facing;
+                int toe = crossing || (walk && !stairs && remaining > 3) ? direction : side * facing;
                 Bar(legX, hipY, kneeX, kneeY, Ink, 2);
                 Bar(kneeX, kneeY, footX, footY, Ink, 2);
                 Bar(legX, hipY, kneeX, kneeY, Mix(skin, Rose, 0.28), 1);
@@ -120,6 +131,7 @@ namespace Visualizer
                     TrouserLeg(hemStyle, legX, hipY, kneeX, kneeY, footX, footY, side * facing, skirt);
             }
 
+            if (amp && !move.Braced) GuitarAmp(s);
             // Let the sash and pleats lag a change in weight by one drawing.
             if (hemStyle < 3)
             {
@@ -168,7 +180,16 @@ namespace Visualizer
             else Couture(cx, cy, hipX, hipY, cloth, skin, motion);
             if (instrument && !back)
             {
-                PlayPart(s, cx, cy, hipX, hipY, cloth, skin, playing.Angle);
+                // The conductor sweeps the light over her forehead. Keep
+                // the raised wrist and handle visible across the hairline.
+                if (s.Part == PerformanceMode.Lightstick && s.LightstickSolo && !Waving && BatonMark.At(s).Blend > .5)
+                {
+                    Face(star, hx, hy, s, bow, skin, hair, fabric, direction, playing.Front, playing.Wink);
+                    Conduct(s, cx, cy, cloth, skin);
+                    return;
+                }
+                if (move.Behind) ReachForGuitar(cx, cy, cloth, skin, move);
+                else PlayPart(s, cx, cy, hipX, hipY, cloth, skin, crossing ? 42 : playing.Angle, move);
                 Face(star, hx, hy, s, bow, skin, hair, fabric, direction, playing.Front, playing.Wink);
                 if (s.Part == PerformanceMode.Saxophone) SaxReed(s, cx, cy, hx, hy, playing.Front);
                 else if (s.Part == PerformanceMode.Trumpet || s.Part == PerformanceMode.Trombone ||
@@ -225,6 +246,13 @@ namespace Visualizer
             }
             if (style == 0)
             {
+                int hem = star.Bottom < 0 ? star.Outfit : star.Bottom;
+                if (wornCostume == 0 && Idol.IsKao(hem))
+                {
+                    int dye = star.BottomColor < 0 ? fabric : Idol.Fabrics[star.BottomColor];
+                    KaoBoot(hem, kneeX, kneeY, x, y, toe, toeY, dye, dyed ? color : -1);
+                    return;
+                }
                 int boot = dyed ? color : wornCostume == 1 ? 0x344094 : wornCostume == 2 ? 0xb72d51 :
                     wornCostume == 0 && star.Outfit == 1 ? 0x4a4973 : 0xfff6fa;
                 int trim = dyed ? Mix(boot, White, 0.64) : color;
@@ -262,7 +290,7 @@ namespace Visualizer
             }
         }
 
-        private void PlayPart(Performance s, int cx, int cy, int hipX, int hipY, int cloth, int skin, int angle)
+        private void PlayPart(Performance s, int cx, int cy, int hipX, int hipY, int cloth, int skin, int angle, GuitarMove move)
         {
             switch (s.Part)
             {
@@ -281,8 +309,9 @@ namespace Visualizer
                 case PerformanceMode.Flute: Flute(s, cx, cy, cloth, skin); break;
                 case PerformanceMode.Accordion: Accordion(s, cx, cy, cloth, skin); break;
                 case PerformanceMode.Lightstick: Conduct(s, cx, cy, cloth, skin); break;
+                case PerformanceMode.DualLightsticks: DualLightsticks(s, cx, cy, cloth, skin); break;
                 // Electric and acoustic guitars, bass and banjo share fingering geometry.
-                default: Guitar(s, cx, cy, hipX, hipY, cloth, skin, angle); break;
+                default: Guitar(s, cx, cy, hipX, hipY, cloth, skin, angle, move); break;
             }
         }
 
@@ -337,18 +366,22 @@ namespace Visualizer
 
         private void Arm(int x, int y, int ex, int ey, int tx, int ty, int cloth, int skin)
         {
-            Bar(x, y, ex, ey, Ink, 2);
-            Bar(ex, ey, tx, ty, Ink, 2);
+            Limb(x, y, ex, ey, Ink, 2);
+            Limb(ex, ey, tx, ty, Ink, 2);
             Bar(x, y, ex, ey, skin, 1);
             Bar(ex, ey, tx, ty, 0xe5ddfa, 1);
             Bar(ex, ey, tx, ty, White);
-            Oval(x, y, 3, 3, Ink);
-            Oval(x, y, 2, 2, cloth);
-            Box(x - 1, y - 2, 3, 1, Ice);
+            // Fit the sleeve cap into the torso, with a short highlight
+            // following the upper arm instead of a separate ball joint.
+            int capX = x + Math.Sign(ex - x), capY = y + Math.Sign(ey - y);
+            Limb(x, y, capX, capY, cloth, 2);
+            Bar(x - 1, y - 1, capX, capY - 1, Mix(cloth, White, .55));
             int style = instrumentOwner.Top < 0 ? instrumentOwner.Outfit : instrumentOwner.Top;
             if (wornCostume == 0 && style >= 3) Sleeve(style, x, y, ex, ey, tx, ty, cloth);
             Box(tx - 1, ty - 1, 3, 3, skin);
-            Box((tx * 2 + ex) / 3 - 1, (ty * 2 + ey) / 3, 3, 1, Gold);
+            int cuffX = (tx * 2 + ex) / 3, cuffY = (ty * 2 + ey) / 3;
+            if (Math.Abs(tx - ex) > Math.Abs(ty - ey)) Box(cuffX, cuffY - 1, 1, 3, Gold);
+            else Box(cuffX - 1, cuffY, 3, 1, Gold);
         }
 
         private void Body(Idol star, int x, int y, int hip, int bottom, int c, int skirt, int skin, int light, HemMotion motion)
