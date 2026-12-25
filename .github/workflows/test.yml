@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Build Taskbar Live and run C# and browser tests
+      - name: Build Taskbar Live and run C#, browser and bundle tests
         shell: pwsh
         run: |
           # Build.ps1 runs node --test for player and worker when Node is available.
           # Require it here so CI cannot silently skip the browser suite.
           Get-Command node -ErrorAction Stop
-          .\music\Build.ps1 -Test
+          .\music\Build.ps1 -Test -Bundle

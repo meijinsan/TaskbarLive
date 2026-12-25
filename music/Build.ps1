@@ -2,10 +2,12 @@
 param(
     [switch]$Dev,
     [switch]$Test,
-    [switch]$DesktopTest
+    [switch]$DesktopTest,
+    [switch]$Bundle
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Bundle -and $Dev) { throw 'The YouTube bundle requires the regular Windows build.' }
 Push-Location -LiteralPath $PSScriptRoot -StackName TaskbarLiveBuild
 try {
     $framework = if ([Environment]::Is64BitOperatingSystem) { 'Framework64' } else { 'Framework' }
@@ -46,6 +48,10 @@ try {
             & node --test browser/tests/player.test.js browser/tests/worker.test.js
             if ($LASTEXITCODE -ne 0) { throw 'Browser helper tests failed.' }
         } else { Write-Warning 'Node.js unavailable. Skipped browser helper JavaScript tests.' }
+    }
+    if ($Bundle) {
+        & .\Package-YouTube.ps1
+        if ($Test -or $DesktopTest) { & .\tests\BundleTests.ps1 }
     }
 }
 finally {
