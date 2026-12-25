@@ -43,8 +43,8 @@ test("Firefox manifest shares scripts and scope, with a separate native host all
   assert.equal(host.path, "TaskbarLive.YouTube.exe");
 });
 
-function page() {
-  let sample;
+function page(hidden = false) {
+  let sample, now = 0;
   const listeners = {}, sent = [];
   const details = { videoId: "alpha", title: "Sample", lengthSeconds: "180" };
   const format = { category: "Music" };
@@ -55,6 +55,7 @@ function page() {
     getPlayerResponse() { return { videoDetails: details, microformat: { playerMicroformatRenderer: format } }; }
   };
   const document = {
+    hidden,
     addEventListener(name, handle) { listeners[name] = handle; },
     dispatchEvent(event) { listeners[event.type](event); },
     getElementById() { return player; },
@@ -71,11 +72,52 @@ function page() {
   vm.runInNewContext(file("player.js"), {
     document, window, location, URL,
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
-    setInterval(fn, delay) { assert.equal(delay, 1000); sample = fn; }
+    performance: { now: () => now },
+    setInterval(fn, delay) {
+      assert.equal(delay, 1000);
+      assert.equal(sample, undefined);
+      sample = fn;
+      return 1;
+    },
+    clearInterval(id) { if (id === 1) sample = undefined; }
   });
-  return { details, format, player, video, sent, location, listeners, sample,
-    tick() { video.currentTime++; sample(); return sent.at(-1); } };
+  return { details, format, player, video, sent, location, listeners, document,
+    get sample() { return sample; },
+    advance(ms) { now += ms; video.currentTime += ms / 1000; },
+    tick() { this.advance(1000); sample?.(); return sent.at(-1); } };
 }
+
+test("hidden tabs stop polling, preserve background playback and resume immediately", () => {
+  const p = page(true);
+  assert.equal(p.sample, undefined);
+  p.tick();
+  assert.equal(p.sent.length, 0);
+  const event = { target: { matches: selector => selector === "video.html5-main-video" } };
+  p.listeners.timeupdate(event);
+  assert.equal(p.sent[0].type, "playback");
+  p.advance(250);
+  p.listeners.timeupdate(event);
+  assert.equal(p.sent.length, 1);
+  p.advance(750);
+  p.listeners.timeupdate(event);
+  assert.equal(p.sent[1].position, 3);
+  p.video.paused = true;
+  p.listeners.pause(event);
+  assert.deepEqual(p.sent[2], { type: "clear" });
+  p.video.paused = false;
+  p.tick();
+  p.document.hidden = false;
+  p.listeners.visibilitychange();
+  p.listeners.visibilitychange();
+  assert.equal(p.sent.length, 4);
+  assert.equal(p.sent[3].position, 4);
+  assert.equal(p.tick().position, 5);
+  p.document.hidden = true;
+  p.listeners.visibilitychange();
+  p.tick();
+  assert.equal(p.sample, undefined);
+  assert.equal(p.sent.length, 5);
+});
 
 test("distinguishes category labels from art tracks and official music videos", () => {
   const p = page();

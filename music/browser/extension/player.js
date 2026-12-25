@@ -69,7 +69,9 @@
     }));
   }
 
+  let timer, lastCheck = -Infinity;
   function check() {
+    lastCheck = performance.now();
     let message;
     try { message = sample(); } catch { /* player unavailable during navigation */ }
     publish(message);
@@ -83,6 +85,23 @@
       if (e.target?.matches?.("video.html5-main-video")) check();
     }, true);
   }
-  setInterval(check, 1000);
-  check();
+
+  // Background playback still needs a heartbeat. Let the video drive it
+  // while hidden so idle tabs have no timer and active tabs report at most once a second.
+  document.addEventListener("timeupdate", e => {
+    if (document.hidden && performance.now() - lastCheck >= 1000 &&
+        e.target?.matches?.("video.html5-main-video")) check();
+  }, true);
+
+  function visibility() {
+    if (document.hidden) {
+      clearInterval(timer);
+      timer = undefined;
+    } else if (timer === undefined) {
+      timer = setInterval(check, 1000);
+      check();
+    }
+  }
+  document.addEventListener("visibilitychange", visibility);
+  visibility();
 })();
