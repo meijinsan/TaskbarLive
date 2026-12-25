@@ -416,6 +416,7 @@ namespace Visualizer
                 File.Delete(path);
                 File.Delete(path + ".bak");
                 File.Delete(path + ".settings");
+                File.Delete(path + ".settings.bak");
             }
             Console.WriteLine("PASS  Backstage previews, equipment, lineup edits and fan retention");
         }

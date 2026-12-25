@@ -57,6 +57,7 @@ namespace Visualizer
                 Console.WriteLine("PASS  Fan ranks, saved unlocks, venue, costume and crowd rendering");
                 Console.WriteLine("PASS  Audio formats, beat timing, media state and performance transitions");
                 Wardrobe();
+                SettingsTests.Run();
                 PaletteTests.Run();
                 Placement();
                 DanceTests.Run();

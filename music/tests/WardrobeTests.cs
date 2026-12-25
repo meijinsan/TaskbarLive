@@ -263,6 +263,7 @@ namespace Visualizer
             finally
             {
                 File.Delete(file);
+                File.Delete(file + ".bak");
                 File.Delete(profile);
                 File.Delete(profile + ".bak");
             }

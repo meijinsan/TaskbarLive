@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security;
+using System.Text;
 
 namespace Visualizer
 {
@@ -206,6 +207,7 @@ namespace Visualizer
         public static readonly string FileName = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData), Program.ProfileName, "settings.txt");
         private string path = FileName;
+        private bool restoring;
 
         internal static int Choice(string[] fields, int i, int count, int fallback = 0)
         {
@@ -259,6 +261,7 @@ namespace Visualizer
         internal void Load(string file)
         {
             path = file;
+            restoring = false;
 #if DEV_BUILD
             // Show the full band on the first launch. Saved dev edits take precedence.
             Alignment = 0;
@@ -268,27 +271,89 @@ namespace Visualizer
             Group.Roles = new[] { PerformanceMode.Vocals, PerformanceMode.Guitar,
                 PerformanceMode.Violin, PerformanceMode.Piano, PerformanceMode.Drums };
 #endif
-            try { if (File.Exists(file)) Read(File.ReadAllLines(file)); }
+            bool missing, backupMissing;
+            if (TryLoad(file, out missing)) return;
+            if (TryLoad(file + ".bak", out backupMissing)) restoring = true;
+            else if (!missing || !backupMissing) path = null;
+        }
+
+        private bool TryLoad(string file, out bool missing)
+        {
+            missing = false;
+            try
+            {
+                // Open directly. File.Exists can also return false on access errors.
+                if (new FileInfo(file).Length > 65536) return false;
+                var fields = File.ReadAllLines(file, new UTF8Encoding(false, true));
+                if (!ValidSnapshot(fields)) return false;
+                Read(fields);
+                return true;
+            }
+            catch (FileNotFoundException) { missing = true; }
+            catch (DirectoryNotFoundException) { missing = true; }
+            catch (DecoderFallbackException) { }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             catch (SecurityException) { }
+            return false;
+        }
+
+        // Read intentionally defaults invalid individual choices. Validate a
+        // candidate separately so those defaults never replace a good backup.
+        private static bool ValidSnapshot(string[] fields)
+        {
+            const int roster = Roster.EndOfSettings;
+            const int wardrobe = roster + 1 + Roster.Capacity;
+            const int outfits = wardrobe + Roster.Capacity;
+            int n = fields.Length;
+            if (n < 9 || fields[0] != "1") return false;
+            // Older files end after the original idol, lineup, fan controls,
+            // stances or wardrobe. Reject partially written groups of records.
+            if (n > 16 && n != roster && n != roster + 1 && n != wardrobe &&
+                n != outfits && n != outfits + 1 + OutfitLibrary.Capacity) return false;
+            var parsed = new Settings();
+            parsed.Read(fields);
+            string[] normalized = parsed.Lines();
+            for (int i = 0; i < n; i++)
+            {
+                if (fields[i].IndexOf('\0') >= 0) return false;
+                if (fields[i].Trim() == normalized[i] || (i == 13 && fields[i] == "1")) continue;
+                if (i < wardrobe || i >= outfits) return false;
+                // Wardrobe options and instrument model digits were appended
+                // over time. Match only the fields stored by that version.
+                var saved = fields[i].Split(',');
+                var current = normalized[i].Split(',');
+                if (saved.Length < 11 || saved.Length > current.Length) return false;
+                for (int j = 0; j < saved.Length; j++)
+                    if (j == 16 ? saved[j].Length == 0 || !current[j].StartsWith(saved[j], StringComparison.Ordinal)
+                                : saved[j] != current[j]) return false;
+            }
+            return true;
         }
 
         public bool Save()
         {
+            if (path == null) return false;
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 try
                 {
-                    File.WriteAllLines(temp, Lines());
-                    if (File.Exists(path)) File.Replace(temp, path, null);
+                    using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        using (var writer = new StreamWriter(output, new UTF8Encoding(false, true), 1024, true))
+                            foreach (string line in Lines()) writer.WriteLine(line);
+                        output.Flush(true);
+                    }
+                    if (File.Exists(path)) File.Replace(temp, path, restoring ? null : path + ".bak");
                     else File.Move(temp, path);
                 }
                 finally { if (File.Exists(temp)) File.Delete(temp); }
+                restoring = false;
                 return true;
             }
+            catch (EncoderFallbackException) { }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             catch (SecurityException) { }
