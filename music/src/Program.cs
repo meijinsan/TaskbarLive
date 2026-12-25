@@ -207,6 +207,7 @@ namespace Visualizer
                 settings.HideFullScreen = !settings.HideFullScreen;
                 Save();
             }, settings.HideFullScreen, PixelMenu.Mark.Toggle);
+            WindowsStartup.Bind(Item(list, "Start with Windows", mark: PixelMenu.Mark.Toggle));
             list.Add(new ToolStripSeparator());
 
             var screens = Item(list, "Display", mark: PixelMenu.Mark.Screen).DropDownItems;

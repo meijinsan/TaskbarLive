@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace Visualizer
 {
@@ -42,6 +43,7 @@ namespace Visualizer
                 FanCreditTests.Run();
                 YouTubeSignalTests.Run();
                 YouTubeSetupTests.Run();
+                Startup();
                 Console.WriteLine("PASS  Fan eligibility, YouTube helper signals, native messaging and setup checks");
                 ProgressTests.Run();
                 ModelTests.Run();
@@ -89,6 +91,20 @@ namespace Visualizer
         private static void Check(bool ok, string text)
         {
             if (!ok) throw new InvalidOperationException(text);
+        }
+
+        private static void Startup()
+        {
+            // No writes to the account running the tests.
+            string exe = Application.ExecutablePath;
+            string command = "\"" + exe + "\"";
+            Check(WindowsStartup.State(null, null) == false &&
+                WindowsStartup.State(RegistryValueKind.String, command.ToUpperInvariant()) == true &&
+                WindowsStartup.State(RegistryValueKind.String, exe) == null &&
+                WindowsStartup.State(RegistryValueKind.String, command + " --demo") == null &&
+                WindowsStartup.State(RegistryValueKind.ExpandString, command) == null &&
+                WindowsStartup.State(RegistryValueKind.DWord, 1) == null, "startup ownership");
+            Console.WriteLine("PASS  Start with Windows defaults off and recognizes only its own quoted command");
         }
 
         private static void Wardrobe()
