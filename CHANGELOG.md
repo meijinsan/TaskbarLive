@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an optional `TaskbarLive-With-YouTube.zip` download with the Windows app and all helper files for Chrome, Edge and Firefox. The standalone EXE still works on its own.
 - The optional YouTube helper reads consecutive native messages through one reader and pauses polling in hidden tabs. Playback events keep background songs recognized.
 - Settings saves keep the previous copy in `settings.txt.bak`. Taskbar Live can recover from that copy and protects unreadable files from being overwritten with defaults.
 - The crash dialog points to a local diagnostic log for the latest failure. The log omits media details and local file paths.

@@ -130,7 +130,13 @@ namespace Visualizer
             if (enable)
             {
                 string missing = MissingFile(browser, File.Exists);
-                if (missing != null) { Warn("Missing or inaccessible helper file.\n\n" + missing); return; }
+                if (missing != null)
+                {
+                    Warn("Missing or inaccessible helper file.\n\n" + missing +
+                        "\n\nExit Taskbar Live, extract all of TaskbarLive-With-YouTube.zip, " +
+                        "then run TaskbarLive.exe from the extracted folder and try again.");
+                    return;
+                }
             }
             using (var key = enable ? Registry.CurrentUser.CreateSubKey(path) :
                 Registry.CurrentUser.OpenSubKey(path, true))
