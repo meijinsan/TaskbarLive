@@ -1,6 +1,6 @@
 # Taskbar Live changelog
 
-## Unreleased
+## [1.3.0](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.3.0) · 2026-12-25
 
 - Added an optional `TaskbarLive-With-YouTube.zip` download with the Windows app and all helper files for Chrome, Edge and Firefox. The standalone EXE still works on its own.
 - The optional YouTube helper reads consecutive native messages through one reader and pauses polling in hidden tabs. Playback events keep background songs recognized.

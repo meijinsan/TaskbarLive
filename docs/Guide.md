@@ -1,4 +1,4 @@
-# Taskbar Live 1.2.0 player guide
+# Taskbar Live 1.3.0 player guide
 
 You start with Mira, a microphone and a street corner. Listen to music to grow your audience, then spend Fan Points to teach the group new parts, change its look or bring more performers onstage.
 
@@ -11,6 +11,8 @@ You start with Mira, a microphone and a street corner. Listen to music to grow y
 Hover over the front row to raise **Previous**, **Play/Pause** and **Next** signs. Click a sign to control the active player. With **Position → Center**, either side of the audience can raise the signs. The player determines which controls are available.
 
 Pause for a few seconds and the idols wave while fans clap or cheer at half strength. A song ending gets full applause. If the next song starts soon, the group stays onstage. After eight seconds of quiet, the performers start to leave.
+
+To launch Taskbar Live when you sign in, right-click the headphones icon and choose **Start with Windows**. It starts off and applies only to your account. Turn it off before moving the app, then turn it back on from the new location.
 
 ## When listening earns fans
 

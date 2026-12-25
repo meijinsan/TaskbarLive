@@ -2,7 +2,9 @@
 
 A pixel concert above your Windows taskbar. Play music and a tiny idol steps onto a street corner to perform. Build a five-member band, pick their parts and take the show all the way to an arena.
 
-**[Download Taskbar Live 1.2.0 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.2.0/TaskbarLive.exe)** · [Optional YouTube helper](#optional-youtube-helper) · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.2.0) · [Player guide](docs/Guide.md)
+**[Download Taskbar Live 1.3.0 for Windows](https://github.com/meijinsan/TaskbarLive/releases/download/v1.3.0/TaskbarLive.exe)** · **[Download with YouTube helper](https://github.com/meijinsan/TaskbarLive/releases/download/v1.3.0/TaskbarLive-With-YouTube.zip)**
+
+[YouTube setup](#optional-youtube-helper) · [Release notes and checksums](https://github.com/meijinsan/TaskbarLive/releases/tag/v1.3.0) · [Player guide](docs/Guide.md)
 
 [![Download the 60-second Taskbar Live trailer in 1080p](docs/taskbar-live-trailer.png)](https://github.com/meijinsan/TaskbarLive/releases/download/v1.0.1/TaskbarLive-1.0-Emily-Pixel.mp4)
 
@@ -27,18 +29,11 @@ Play a track in your usual app and watch the show follow the beat. The trailer u
 
 **TaskbarLive.exe** is all you need to play and earn fans, including on YouTube. The optional helper adds labels in Backstage for recognized songs and uploads in the Music category. It has no effect on rewards.
 
-1. Look for **TaskbarLive-With-YouTube.zip** under **Assets** on the [releases page](https://github.com/meijinsan/TaskbarLive/releases). It includes the same app and the helper for Chrome, Edge and Firefox. For v1.2.0, use the manual steps below.
+1. Download [TaskbarLive-With-YouTube.zip](https://github.com/meijinsan/TaskbarLive/releases/download/v1.3.0/TaskbarLive-With-YouTube.zip). It includes the same app and the helper for Chrome, Edge and Firefox.
 2. Exit any running copy from the tray. Right-click the ZIP, choose **Extract All**, and select a folder you plan to keep.
 3. Run **TaskbarLive.exe** from that folder. Keep the `browser` folder beside it, then [connect your browser](#connect-your-browser).
 
-<details>
-<summary>Manual setup for v1.2.0, which predates the bundle</summary>
-
-1. Extract the [1.2.0 source files](https://github.com/meijinsan/TaskbarLive/archive/refs/tags/v1.2.0.zip). Copy the whole `music\browser` folder next to `TaskbarLive.exe`.
-2. Save [TaskbarLive.YouTube.exe](https://github.com/meijinsan/TaskbarLive/releases/download/v1.2.0/TaskbarLive.YouTube.exe) inside `browser\host`, next to the two JSON files.
-3. For Firefox, also save [TaskbarLive-Firefox.xpi](https://github.com/meijinsan/TaskbarLive/releases/download/v1.2.0/TaskbarLive-Firefox.xpi) directly inside `browser`.
-
-</details>
+Still using v1.2.0? Follow the [manual setup for that version](https://github.com/meijinsan/TaskbarLive/blob/v1.2.0/README.md#optional-youtube-helper).
 
 ### Connect your browser
 

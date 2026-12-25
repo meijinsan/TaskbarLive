@@ -8,7 +8,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle(Visualizer.Program.Title)]
 [assembly: AssemblyProduct(Visualizer.Program.Title)]
 [assembly: AssemblyDescription("A pixel concert above the Windows taskbar")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace Visualizer
 {
