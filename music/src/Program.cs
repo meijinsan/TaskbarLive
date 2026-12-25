@@ -42,7 +42,9 @@ namespace Visualizer
                 }
                 catch (Exception error)
                 {
-                    MessageBox.Show(Title + " could not continue.\n\n" + error.Message,
+                    string log = CrashLog.Write(error);
+                    string detail = log == null ? "The crash log could not be saved." : "Crash log saved to\n" + log;
+                    MessageBox.Show(Title + " could not continue.\n\n" + error.Message + "\n\n" + detail,
                         Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }

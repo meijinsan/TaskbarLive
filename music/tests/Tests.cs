@@ -58,6 +58,7 @@ namespace Visualizer
                 Console.WriteLine("PASS  Audio formats, beat timing, media state and performance transitions");
                 Wardrobe();
                 SettingsTests.Run();
+                CrashLogTests.Run();
                 PaletteTests.Run();
                 Placement();
                 DanceTests.Run();
