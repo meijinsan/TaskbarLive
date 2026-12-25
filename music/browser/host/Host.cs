@@ -21,23 +21,29 @@ namespace Visualizer
         // native messaging protocol and never log a payload on errors.
         internal static int Run(Stream input, YouTubeSignal signal)
         {
+            return Run(input, signal.Publish);
+        }
+
+        internal static int Run(Stream input, Func<YouTubeFrame, bool> publish)
+        {
             try
             {
                 using (var reader = new BinaryReader(input, Utf8, true))
                 {
                     while (true)
                     {
-                        int first = input.ReadByte();
-                        if (first < 0) return 0;
-                        int length = first | reader.ReadByte() << 8 | reader.ReadByte() << 16 | reader.ReadByte() << 24;
+                        byte[] header = reader.ReadBytes(4);
+                        if (header.Length == 0) return 0;
+                        if (header.Length != 4) return 1;
+                        int length = header[0] | header[1] << 8 | header[2] << 16 | header[3] << 24;
                         if (length < 2 || length > MaxMessage) return 1;
                         byte[] packet = reader.ReadBytes(length);
-                        if (packet.Length != length || !signal.Publish(Parse(packet))) return 1;
+                        if (packet.Length != length || !publish(Parse(packet))) return 1;
                     }
                 }
             }
             catch (Exception) { return 1; }
-            finally { signal.Publish(new YouTubeFrame()); }
+            finally { publish(new YouTubeFrame()); }
         }
 
         // Read the five primitive JSON properties without type coercion or

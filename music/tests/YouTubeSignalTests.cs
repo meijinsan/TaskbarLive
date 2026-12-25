@@ -25,8 +25,35 @@ namespace Visualizer
             return stream;
         }
 
+        private sealed class FragmentedInput : MemoryStream
+        {
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                return base.Read(buffer, offset, Math.Min(count, 3));
+            }
+
+            public override int ReadByte() { throw new InvalidOperationException("Expected block reads"); }
+        }
+
+        private static void BackToBack()
+        {
+            using (var stream = new FragmentedInput())
+            {
+                string longTitle = new string('星', 120);
+                foreach (string message in new[] { Song, "{}", Song.Replace("夜空", longTitle), Song.Replace("chrome", "edge") })
+                    using (var packet = Packet(Encoding.UTF8.GetBytes(message))) packet.CopyTo(stream);
+                stream.Position = 0;
+                var frames = new System.Collections.Generic.List<YouTubeFrame>();
+                int status = YouTubeHost.Run(stream, frame => { frames.Add(frame); return true; });
+                Check(status == 0 && frames.Count == 5 && frames[0].Title == "夜空 \"星\"" &&
+                    !frames[1].Active && frames[2].Title == longTitle + " \"星\"" &&
+                    frames[3].Browser == "edge" && !frames[4].Active, "consecutive packets and disconnect");
+            }
+        }
+
         public static void Run()
         {
+            BackToBack();
             var json = Encoding.UTF8.GetBytes(Song);
             var sample = YouTubeHost.Parse(json);
             Check(sample.Active && sample.Title == "夜空 \"星\"" && sample.Browser == "chrome" &&
